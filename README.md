@@ -1,11 +1,19 @@
 # Samantha Studio Lab
 
-Plataforma integral para la gesti髇 y experiencia digital de Samantha Studio Lab.
+Plataforma integral para la gesti贸n y experiencia digital de Samantha Studio Lab.
 
 ## Proyecto
 
-Desarrollado por Listo en L韓ea.
+Desarrollado por Listo en L铆nea.
 
 ## Estado
 
-?? En desarrollo
+En desarrollo
+
+## Conexi贸n y prueba funcional
+
+- Node sirve `docs/` en Hostinger y usa el pool MySQL configurado con las variables `DB_*` de `backend/.env.example`.
+- Una sesi贸n autorizada puede consultar `GET /api/health` para verificar `SELECT 1` sin leer expedientes. Esto no valida las tablas ni sus migraciones. Verifica `GET /api/clinica/resumen` y los m贸dulos contra una base aislada; si aparece una referencia en pantalla, 煤sala para localizar el fallo en el log.
+- Para usar Finanzas debe estar aplicada `database/migrations/007_finanzas_movimientos.sql`. Que el panel Inicio funcione no confirma que Finanzas est茅 habilitado.
+- Los datos sint茅ticos no forman parte del frontend. Consulta [las instrucciones de carga para pruebas](database/seeds/README.md).
+- Inventario y administraci贸n de usuarios/permisos siguen pendientes de integraci贸n. Los estudios de Rayos X se manejan en Multimedia, dentro del expediente.

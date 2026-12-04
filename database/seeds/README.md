@@ -1,19 +1,9 @@
-# Pacientes ficticios para probar el consultorio
+# Pacientes ficticios para pruebas aisladas
 
-`006_pacientes_ficticios.sql` agrega ocho pacientes inventados, una historia
-clínica y una cita para cada uno. También agrega tareas y presupuestos ficticios.
-No crea usuarios ni contraseñas. Usa correos `.invalid`, que no reciben mensajes.
+`006_pacientes_ficticios.sql` agrega ocho pacientes inventados con nombres realistas, citas, historias, tareas y presupuestos. No crea usuarios ni contraseñas. Usa correos reservados `@ejemplo.invalid`.
 
-1. En Hostinger, abre phpMyAdmin y selecciona `u327351184_sam_studio`.
-2. Abre la pestaña **SQL** y pega el contenido de `006_pacientes_ficticios.sql`.
-3. Puedes ejecutar el archivo corregido aunque una ejecución anterior se haya
-   detenido en el segundo presupuesto: completa los campos obligatorios de
-   las tareas y presupuestos ficticios ya creados y agrega los que falten.
-   El script comprueba correos y registros para no duplicarlos el mismo día.
-4. Abre Inicio, Agenda, Pacientes, Jornada clínica, Seguimientos y Finanzas.
-   En Inicio aparece la cantidad de pacientes de prueba; cada cita, tarea y
-   presupuesto de prueba está marcado como ficticio.
+1. Prepara una instancia MySQL exclusiva de pruebas con el esquema vigente, sin datos clínicos reales.
+2. Confirma el nombre de la base seleccionada y ejecuta `006_pacientes_ficticios.sql` únicamente allí.
+3. Con el envío de recordatorios deshabilitado, valida Inicio, Agenda, Pacientes, Jornada clínica, Seguimientos y Finanzas.
 
-El script mezcla datos ficticios con los existentes en la misma base. No debe
-usarse para reportes clínicos o financieros reales. Los pacientes se pueden
-identificar por su correo terminado en `@ejemplo.invalid`.
+No ejecutes esta carga en la base activa del consultorio ni borres o renombres registros allí mediante este script. Si ya hay casos de prueba en una base activa, confirma su origen y dependencias antes de planear su retiro.

@@ -73,3 +73,11 @@ body.samantha-app-page .app-main>.content select:not([multiple]){padding-right:3
 body.samantha-app-page .app-main>.content .table-wrap{max-width:100%;overflow-x:auto}
 body.samantha-app-page .app-main>.content .button:focus-visible{outline:2px solid #8c6eac;outline-offset:2px}
 @media(max-width:760px){body.samantha-app-page .app-main>.content{padding-inline:14px!important}body.samantha-app-page .app-main>.content .card-head h2{line-height:1.25}body.samantha-app-page .app-main>.content .card-head .button{white-space:normal;min-height:42px}body.samantha-app-page .app-main>.content input:not([type=checkbox]):not([type=radio]),body.samantha-app-page .app-main>.content select{font-size:16px}}
+
+/* Estados de módulos: misma paleta y jerarquía que el panel principal. */
+.samantha-app-page .ssl-module-state{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:18px;padding:clamp(16px,3vw,24px);border:1px solid #e6d8ee;border-radius:17px;background:#fffcff}
+.samantha-app-page .ssl-module-state h2{font-size:clamp(1.05rem,2vw,1.25rem);color:#503a60;margin:0 0 5px}
+.samantha-app-page .ssl-module-state p{color:#654f72;margin:0;max-width:65ch}
+.samantha-app-page .ssl-module-state .button,.samantha-app-page [data-retry-page]{min-height:44px}
+.samantha-app-page .ssl-module-state .button:focus-visible,.samantha-app-page [data-retry-page]:focus-visible{outline:2px solid #80649f;outline-offset:2px}
+@media(max-width:480px){.samantha-app-page .ssl-module-state .button{width:100%;justify-content:center}}
