@@ -22,7 +22,7 @@
  async function logout(){
   if(pending)return;pending=true;buttons.forEach(b=>b.disabled=true);
   try{
-   const res=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store'});
+   const res=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-SSL-Request':'1'}});
    if(!res.ok&&res.status!==401)throw Error('No se pudo cerrar sesión. Intenta nuevamente.');
    try{localStorage.removeItem('ssl-active-role')}catch(_){}
    location.replace('/login.html');
@@ -53,7 +53,7 @@
   if(!desktop&&!top)avatar(document.querySelector('.ph-top-actions')||document.querySelector('.ph-topbar')||document.querySelector('.top-actions')||document.body,'standalone');
  }
  async function profileRequest(method,data){
-  const response=await fetch('/api/profile/photo',{method,credentials:'same-origin',cache:'no-store',headers:{...(data?{'Content-Type':'application/json','X-SSL-Request':'1'}:{})},...(data?{body:JSON.stringify({photo_data:data})}:{})});
+  const response=await fetch('/api/profile/photo',{method,credentials:'same-origin',cache:'no-store',headers:{...(method!=='GET'?{'Content-Type':'application/json','X-SSL-Request':'1'}:{})},...(data?{body:JSON.stringify({photo_data:data})}:{})});
   if(response.status===401){location.replace('/login.html');throw Error('La sesión terminó.');}
   if(method==='GET'&&response.status===404)return null;
   if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.mensaje||'No se pudo actualizar la foto de perfil.');}
