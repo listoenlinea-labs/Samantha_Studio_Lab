@@ -130,6 +130,7 @@ app.use('/api/finanzas', require('./routes/finanzas.routes'));
 app.use('/api/clinica/asistencias', asistenciasRoutes);
 app.use('/api/busqueda', busquedaRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/profile/photo', require('./routes/profile.routes'));
 app.use('/api/pacientes', pacientesClinicosRoutes);
 // Antes del router antiguo, que contiene stubs /:id/archivos con error 501.
 app.use('/api/pacientes', archivosClinicosRoutes);
