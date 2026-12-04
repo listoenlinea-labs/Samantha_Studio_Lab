@@ -18,30 +18,8 @@ const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
 if (Number.isInteger(proxyHops) && proxyHops >= 1 && proxyHops <= 4) {
     app.set('trust proxy', proxyHops);
 }
-// Protección temporal de todo el sitio hasta conectar el login a usuarios y roles.
-if (process.env.NODE_ENV === 'production') {
-    const username = process.env.SITE_USER;
-    const password = process.env.SITE_PASSWORD;
-    if (!username || !password) {
-        throw new Error('Configura SITE_USER y SITE_PASSWORD para publicar datos clínicos.');
-    }
-    app.use((req, res, next) => {
-        const header = req.get('authorization') || '';
-        const encoded = header.startsWith('Basic ') ? header.slice(6) : '';
-        const credentials = Buffer.from(encoded, 'base64').toString('utf8');
-        const separator = credentials.indexOf(':');
-        const suppliedUser = separator < 0 ? '' : credentials.slice(0, separator);
-        const suppliedPassword = separator < 0 ? '' : credentials.slice(separator + 1);
-        const matches = (actual, expected) => {
-            const a = crypto.createHash('sha256').update(actual).digest();
-            const b = crypto.createHash('sha256').update(expected).digest();
-            return crypto.timingSafeEqual(a, b);
-        };
-        if (matches(suppliedUser, username) && matches(suppliedPassword, password)) return next();
-        res.set('WWW-Authenticate', 'Basic realm="Samantha Studio Lab"');
-        res.status(401).send('Acceso restringido');
-    });
-}
+const siteAuth = require('./middleware/auth');
+siteAuth.assertConfigured();
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())
@@ -92,6 +70,7 @@ app.use('/api', (req, res, next) => {
     next();
 });
 app.use(express.json({ limit: '1mb' }));
+app.use(siteAuth.guard);
 // Muestra cada solicitud atendida y su resultado en la consola.
 app.use((req, res, next) => {
     const inicio = Date.now();

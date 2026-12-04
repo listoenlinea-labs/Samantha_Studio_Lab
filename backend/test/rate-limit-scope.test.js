@@ -15,15 +15,18 @@ test('API limitada sin bloquear HTML o logos', { timeout: 20000 }, async (t) => 
     await new Promise((resolve) => server.once('listening', resolve));
     t.after(() => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
     const origin = `http://127.0.0.1:${server.address().port}`;
-    const headers = { Authorization: 'Basic ' + Buffer.from('rate-test-user:rate-test-password').toString('base64') };
+    const login=await fetch(origin+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'rate-test-user',password:'rate-test-password'})});
+    assert.equal(login.status,200);
+    const headers={Cookie:login.headers.get('set-cookie').split(';')[0]};
+    await login.arrayBuffer();
     const staticPath = '/assets/img/logo-ssl.svg';
 
     const initial = await fetch(origin + staticPath, { headers });
     assert.equal(initial.status, 200);
     await initial.arrayBuffer();
 
-    // 100 solicitudes API consumen la cuota de prueba; la 101 debe recibir 429.
-    for (let i = 0; i < 100; i++) {
+    // El login y 99 consultas consumen la cuota de prueba; la siguiente recibe 429.
+    for (let i = 0; i < 99; i++) {
         const response = await fetch(origin + '/api/__rate_limit_probe', { headers });
         assert.equal(response.status, 404);
         await response.arrayBuffer();

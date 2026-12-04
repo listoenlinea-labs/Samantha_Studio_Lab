@@ -1,0 +1,64 @@
+/* Login exclusivo SSL: paleta original lavanda, durazno, salvia y crema. */
+.login-page .brand-panel{isolation:isolate}
+.login-page .brand-wrap,.login-page .brand-footer{z-index:2}
+.ssl-dental-art{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden;z-index:0}
+.ssl-dental-art svg{width:clamp(125px,35%,220px);fill:rgba(255,255,255,.20);stroke:#9e89b5;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.25;animation:float 8s ease-in-out infinite}
+.ssl-dental-art svg path+path{fill:none}
+.ssl-dental-orbit{position:absolute;width:290px;height:290px;border:1px solid #ffffffa6;border-radius:47% 53% 55% 45%;animation:ssl-orbit 18s linear infinite}
+.ssl-dental-orbit.second{width:360px;height:360px;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:26s}
+.ssl-glint{position:absolute;color:#fff;font-size:22px;animation:twinkle 4.5s ease-in-out infinite}
+.ssl-glint.a{top:23%;left:13%}.ssl-glint.b{right:13%;top:38%;animation-delay:-1.5s}.ssl-glint.c{bottom:17%;left:40%;font-size:13px;animation-delay:-3s}
+@keyframes ssl-orbit{to{transform:rotate(360deg)}}
+.login-page .login-welcome{display:grid;place-items:center;margin:0 auto 15px;color:#8b70a8;pointer-events:none}
+.login-page .welcome-signature{display:block;width:min(82%,300px);height:auto}
+.welcome-ink path{stroke-dasharray:none;stroke-dashoffset:0}
+@media(prefers-reduced-motion:no-preference){
+ .welcome-ink path{stroke-dasharray:100 100;animation:ssl-write .42s linear both}
+ .welcome-ink path:nth-child(1){animation-duration:.62s;animation-delay:.16s}
+ .welcome-ink path:nth-child(2){animation-duration:.32s;animation-delay:.78s}
+ .welcome-ink path:nth-child(3){animation-duration:.44s;animation-delay:1.10s}
+ .welcome-ink path:nth-child(4){animation-duration:.32s;animation-delay:1.54s}
+ .welcome-ink path:nth-child(5){animation-duration:.43s;animation-delay:1.86s}
+ .welcome-ink path:nth-child(6){animation-duration:.62s;animation-delay:2.29s}
+ .welcome-ink path:nth-child(7){animation-duration:.42s;animation-delay:2.91s}
+}
+@keyframes ssl-write{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.login-page .login-card h2{text-align:center;color:#51445f;font-family:Georgia,serif;font-weight:400;font-size:clamp(27px,3vw,38px);line-height:1.17}
+.login-page .login-card>p{text-align:center;margin:10px 0 25px;color:#746879}
+.login-page .input-wrap input{background:#fcf9fd;border-color:#e5dceb;font-size:16px;min-height:50px}
+.login-page .input-wrap input:focus{border-color:#a58cbd;box-shadow:0 0 0 3px #d8cce66b}
+.login-page .toggle-password{min-height:44px;min-width:44px;right:5px}
+.login-page .submit{display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:linear-gradient(125deg,#987bb5,#785b99);box-shadow:0 12px 26px #80649f30;color:#fff}
+.login-page .submit span{font-size:23px}
+.login-page .submit:disabled{opacity:.7;cursor:wait}
+.login-page .options{flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.login-page .ssl-help{font-size:11px;line-height:1.5;color:#746879}
+.login-page .status:empty{display:none}
+.login-page .status.error{color:#9b3852;background:#fff1f5;padding:10px;border-radius:10px}
+.login-page .login-footer{margin-top:24px;padding-top:15px;color:#746879}
+.login-page .ssl-credit{display:block;margin-top:8px}
+@media(max-width:900px){
+ body.login-page{display:block;padding:0;min-height:100svh;background:#fff}
+ .login-page .shell{min-height:100svh;grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:start;width:100%;border:0;border-radius:0;box-shadow:none;background:#fff;overflow:visible}
+ .login-page .ambient{display:block;opacity:.32}
+ .login-page .brand-panel{height:clamp(142px,20svh,178px);min-height:0;padding:16px 20px;border-radius:0;justify-content:center;background:radial-gradient(circle at 88% 8%,#9ab2b36b,transparent 45%),radial-gradient(circle at 5% 95%,#fbba9155,transparent 45%),linear-gradient(145deg,#d8cce6,#eae1ea 65%,#ffdbc7)}
+ .login-page .brand-wrap{width:100%;text-align:center}
+ .login-page .logo-lockup{margin:0 auto;justify-content:center;text-align:left;gap:10px}
+ .login-page .logo-mark{width:62px;height:62px;flex:0 0 62px;animation:float 4.8s ease-in-out infinite}
+ .login-page .logo-text strong{font-size:clamp(15px,4.5vw,21px)}
+ .login-page .logo-text span{font-size:10px}
+ .login-page .brand-wrap>.eyebrow,.login-page .brand-wrap>h1,.login-page .brand-wrap>.lead,.login-page .features,.login-page .brand-footer{display:none}
+ .ssl-dental-art svg{width:150px;opacity:.20}
+ .ssl-dental-orbit{width:200px;height:200px}.ssl-dental-orbit.second{width:260px;height:260px}
+ .login-page .login-panel{padding:clamp(15px,2.5svh,25px) 20px 24px;justify-content:flex-start;background:linear-gradient(155deg,#fcf8fd,#fff 40%)}
+ .login-page .login-card{width:min(100%,410px);padding:0;border:0;border-radius:0;box-shadow:none;background:transparent}
+ .login-page .login-welcome{margin-bottom:12px}
+ .login-page .welcome-signature{width:min(82%,280px)}
+ .login-page .login-card h2{font-size:clamp(26px,6.7vw,34px)}
+ .login-page .field{margin-bottom:16px}
+ .login-page .options{flex-direction:row;align-items:center}
+ .login-page .login-footer{margin-top:20px}
+}
+@media(max-width:400px){.login-page .login-panel{padding-inline:17px}.login-page .options{align-items:flex-start;flex-direction:column;gap:6px}}
+@media(max-width:900px) and (max-height:650px){.login-page .brand-panel{height:120px}.login-page .login-panel{padding-top:12px}.login-page .welcome-signature{width:min(72%,205px)}.login-page .login-card>p{margin-bottom:18px}.login-page .login-footer{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.welcome-ink path{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.ssl-dental-art *,.login-page .logo-mark{animation:none!important}}

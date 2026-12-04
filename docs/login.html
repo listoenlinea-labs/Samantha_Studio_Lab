@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="assets/css/doctocliq-inspired.css" />
   <link rel="stylesheet" href="assets/css/consultorio-refresh.css?v=20261001-mobile-nav">
   <link rel="stylesheet" href="assets/css/samantha-pastel.css?v=20261114-menu-contrast">
+    <link rel="stylesheet" href="assets/css/samantha-login.css?v=20261204-welcome" />
+    <script defer src="assets/js/login.js?v=20261204-session"></script>
 </head>
 
 <body class="login-page">
@@ -23,7 +25,7 @@
 
     <main class="shell">
         <section class="brand-panel" aria-label="Samantha's Studio Lab">
-            <div class="brand-wrap">
+            <div class="ssl-dental-art" aria-hidden="true"><div class="ssl-dental-orbit"></div><div class="ssl-dental-orbit second"></div><svg viewBox="0 0 180 180" focusable="false"><path d="M90 43C70 25 39 25 35 57c-4 24 10 44 16 65 5 18 10 27 19 23 9-4 10-39 20-39s11 35 20 39c9 4 14-5 19-23 6-21 20-41 16-65-4-32-35-32-55-14Z"/><path d="M63 79q27 25 54 0"/></svg><span class="ssl-glint a">✦</span><span class="ssl-glint b">✧</span><span class="ssl-glint c">✦</span></div><div class="brand-wrap">
                 <div class="logo-lockup">
                     <img class="logo-mark" src="assets/img/logo-ssl.svg" alt="Logo oficial Samantha's Studio Lab" />
                     <div class="logo-text">
@@ -54,18 +56,18 @@
 
         <section class="login-panel">
             <div class="login-card">
-                <h2>Bienvenida</h2>
-                <p>Ingresa con tu cuenta para acceder al panel administrativo.</p>
+                <div class="login-welcome" aria-hidden="true"><svg class="welcome-signature" viewBox="0 0 376 106" width="376" height="106" focusable="false"><title>welcome</title><g class="welcome-ink" fill="none" stroke="currentColor" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="100" d="M13 83 C23 78 31 61 37 53 C30 69 25 87 36 87 C46 87 54 71 58 57 C52 73 49 87 60 87 C72 87 82 65 78 55 C75 48 69 52 71 60 C73 68 84 72 90 68"/><path pathLength="100" d="M90 68 C103 61 108 49 99 48 C88 47 81 66 85 78 C89 91 107 88 120 73"/><path pathLength="100" d="M120 73 C137 56 153 21 146 12 C137 2 119 36 115 63 C111 88 124 94 141 75"/><path pathLength="100" d="M141 75 C151 62 167 48 175 52 C182 55 178 65 172 62 C165 57 156 66 155 77 C154 91 171 92 185 76"/><path pathLength="100" d="M185 76 C192 61 203 50 214 53 C227 58 222 82 208 87 C195 92 187 79 194 65 C200 53 209 51 216 57 C224 66 233 65 241 58"/><path pathLength="100" d="M241 58 C237 72 230 88 231 88 C239 71 251 52 260 54 C269 55 262 76 258 87 C267 69 278 53 287 55 C299 57 279 87 292 87 C300 87 308 78 313 70"/><path pathLength="100" d="M313 70 C326 63 332 49 323 49 C312 49 305 65 308 77 C312 92 332 90 345 75 C350 70 355 66 361 66"/></g></svg></div><h2>Un gusto verte otra vez.</h2>
+                <p>Inicia sesión para continuar con tu consultorio.</p>
 
-                <form id="loginForm" autocomplete="on">
+                <form id="loginForm" autocomplete="on" method="post" action="/api/auth/login">
                     <div class="field">
-                        <label for="email">Correo electrónico</label>
+                        <label for="email">Usuario o correo electrónico</label>
                         <div class="input-wrap">
                             <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8">
                                 <path d="M4 6.5h16v11H4z" />
                                 <path d="M4.5 7l7.5 6 7.5-6" />
                             </svg>
-                            <input id="email" type="email" placeholder="nombre@consultorio.com" autocomplete="email"
+                            <input id="email" name="username" type="text" placeholder="Tu usuario o correo" autocomplete="username" maxlength="254" autocapitalize="none" spellcheck="false"
                                 required />
                         </div>
                     </div>
@@ -77,7 +79,7 @@
                                 <rect x="5" y="10" width="14" height="10" rx="2" />
                                 <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                             </svg>
-                            <input id="password" type="password" placeholder="••••••••" autocomplete="current-password"
+                            <input id="password" name="password" type="password" maxlength="1024" placeholder="••••••••" autocomplete="current-password"
                                 required />
                             <button class="toggle-password" id="togglePassword" type="button"
                                 aria-label="Mostrar contraseña">
@@ -93,57 +95,24 @@
                     <div class="options">
                         <label class="remember">
                             <input type="checkbox" id="remember" />
-                            Mantener sesión
+                            Mantener sesión por 24 h
                         </label>
-                        <a href="#" onclick="return false;">¿Olvidaste tu contraseña?</a>
+                        <span class="ssl-help">¿Olvidaste tu contraseña? Contacta a administración.</span>
                     </div>
 
-                    <button class="submit" id="submitBtn" type="submit">Entrar a la plataforma</button>
+                    <button class="submit" id="submitBtn" type="submit">Entrar a mi consultorio <span aria-hidden="true">→</span></button>
                     <div class="status" id="status" aria-live="polite"></div>
                 </form>
 
                 <div class="login-footer">
                     Acceso exclusivo para personal autorizado.<br />
-                    La información de pacientes será protegida según los permisos definidos por el consultorio.
+                    <span class="ssl-credit">Desarrollado por <a href="https://listoenlinea.com" target="_blank" rel="noopener noreferrer">Listo en Línea</a> · 2026</span>
                 </div>
             </div>
         </section>
     </main>
 
-    <script>
-        const form = document.getElementById('loginForm');
-        const password = document.getElementById('password');
-        const togglePassword = document.getElementById('togglePassword');
-        const submitBtn = document.getElementById('submitBtn');
-        const status = document.getElementById('status');
-
-        togglePassword.addEventListener('click', () => {
-            const showing = password.type === 'text';
-            password.type = showing ? 'password' : 'text';
-            togglePassword.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
-        });
-
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            submitBtn.classList.add('loading');
-            submitBtn.textContent = 'Validando acceso…';
-            status.className = 'status';
-            status.textContent = '';
-
-            // Demo visual. Cuando conectemos el backend, aquí irá la petición real a /api/auth/login.
-            setTimeout(() => {
-                submitBtn.classList.remove('loading');
-                submitBtn.textContent = 'Acceso correcto';
-
-                status.className = 'status success';
-                status.textContent = 'Bienvenida. Redirigiendo al panel...';
-
-                setTimeout(() => {
-                    window.location.href = 'index.html';
-                }, 700);
-            }, 900);
-        });
-    </script>
+    <noscript>Activa JavaScript para iniciar sesión de forma segura.</noscript>
 </body>
 
 </html>
