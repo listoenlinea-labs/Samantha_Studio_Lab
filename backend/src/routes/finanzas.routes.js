@@ -2,7 +2,7 @@
 const express=require('express');
 const pool=require('../config/database');
 const router=express.Router();
-const mexicoDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const mexicoDate=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
 const cents=v=>Math.round(Number(v||0)*100);
 const asMoney=v=>v/100;
 const invalid=(res,m)=>res.status(400).json({ok:false,mensaje:m});
