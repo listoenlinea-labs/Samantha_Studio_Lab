@@ -25,6 +25,12 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS || '')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+// Antes de CORS y del parseo: incluso un fallo del proxy tiene referencia.
+app.use('/api', (req,res,next)=>{
+    req.requestId=crypto.randomBytes(6).toString('hex').toUpperCase();
+    res.set('X-Request-ID',req.requestId);
+    next();
+});
 app.use(helmet({
     // Los medios clínicos llegan mediante fetch autenticado y se muestran en URLs
     // blob: privadas. No permitir iframes/medios externos ni contenido ejecutable.
@@ -42,33 +48,18 @@ app.use(helmet({
 }));
 app.use(cors((req, callback) => {
     const origin = req.get('origin');
-    let sameOrigin = false;
-    if (origin) {
-        try {
-            const parsed = new URL(origin);
-            sameOrigin = parsed.host === req.get('host')
-                && (process.env.NODE_ENV !== 'production' || parsed.protocol === 'https:');
-        } catch (_) {
-            // Un Origin inválido se rechaza como cualquier otro origen no autorizado.
-        }
-    }
+    const sameOrigin = origin && siteAuth.originAllowed(req,origin);
     callback(null, {
         origin(requestOrigin, done) {
             if (!requestOrigin || sameOrigin || allowedOrigins.includes(requestOrigin)) {
                 return done(null, true);
             }
-            return done(new Error('Origen no permitido por CORS'));
+            const error = new Error('Origen no permitido por CORS');
+            error.code = 'ORIGIN_DENIED';
+            return done(error);
         }
     });
 }));
-// Identificador de solicitud para correlacionar fallos de guardado y descarga
-// con logs de Hostinger, sin mostrar SQL ni información clínica al usuario.
-app.use('/api', (req, res, next) => {
-    const requestId = crypto.randomBytes(6).toString('hex').toUpperCase();
-    req.requestId = requestId;
-    res.set('X-Request-ID', requestId);
-    next();
-});
 app.use(express.json({ limit: '1mb' }));
 app.use(siteAuth.guard);
 // Muestra cada solicitud atendida y su resultado en la consola.
@@ -97,7 +88,8 @@ app.use('/api', rateLimit({
     limit: apiLimit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (_req, res) => {
+    handler: (req, res) => {
+        if(siteAuth.nativeLogin(req))return siteAuth.loginRedirect(req,res,'limit');
         res.status(429).json({
             ok: false,
             mensaje: 'Se alcanzó el límite temporal de consultas a la API. Intenta nuevamente en unos minutos.',

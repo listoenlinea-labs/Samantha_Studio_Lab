@@ -28,16 +28,30 @@ function assertConfigured(){if(production&&(!username||!password))throw Error('C
 function token(req){const raw=req.get('cookie')||'';const values=raw.split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'=')).map(x=>x.slice(COOKIE.length+1));return values.length===1&&/^[a-f0-9]{64}$/.test(values[0])?values[0]:null;}
 function key(t){return digest(t).toString('hex');}
 function session(req,res){const t=token(req);if(!t)return null;const k=key(t),s=sessions.get(k);if(!s)return null;if(s.expires<=Date.now()){sessions.delete(k);return null;}if(s.remember&&res&&s.expires-Date.now()<REMEMBER-3600000){s.expires=Date.now()+REMEMBER;persist();res.cookie(COOKIE,t,{...options,maxAge:REMEMBER});}return s;}
+// Hostinger puede entregar un Host interno distinto al dominio HTTPS público.
+// Solo se admite este origen explícito; no se confía en X-Forwarded-Host arbitrario.
+const publicOrigin=process.env.SSL_PUBLIC_ORIGIN||'https://consultorio-dentista.listoenlinea.host';
+function originAllowed(req,origin){
+ try{const u=new URL(origin);if(u.origin!==origin||!['http:','https:'].includes(u.protocol))return false;
+  if(production&&u.protocol!=='https:')return false;
+  return u.host===req.get('host')||(production&&u.origin===publicOrigin);
+ }catch{return false;}
+}
+function nativeLogin(req){return req.method==='POST'&&(req.originalUrl||req.url||'').split('?')[0]==='/api/auth/login'&&Boolean(req.is('application/x-www-form-urlencoded'));}
+function loginRedirect(req,res,reason='login'){
+ const ref=req.requestId||res.getHeader('X-Request-ID');
+ return res.redirect(303,'/login.html?error='+encodeURIComponent(reason)+(ref?'&ref='+encodeURIComponent(ref):''));
+}
 function sameOrigin(req){
  const site=req.get('sec-fetch-site');if(site&&site!=='same-origin'&&site!=='none')return false;
  const origin=req.get('origin');if(!origin)return true;
- try{const u=new URL(origin);return u.host===req.get('host')&&u.protocol===(production?'https:':u.protocol)&&['http:','https:'].includes(u.protocol);}catch{return false;}
+ return originAllowed(req,origin);
 }
 function guard(req,res,next){
  if(!production)return next();
  res.set('Cache-Control','private, no-store');
  const safe=['GET','HEAD','OPTIONS'].includes(req.method);
- if(!safe&&!sameOrigin(req))return res.status(403).json({ok:false,mensaje:'Origen no permitido.'});
+ if(!safe&&!sameOrigin(req))return nativeLogin(req)?loginRedirect(req,res,'origin'):res.status(403).json({ok:false,mensaje:'Origen no permitido.',codigo:'ORIGIN_DENIED',requestId:req.requestId||null});
  if((['GET','HEAD'].includes(req.method)&&publicFiles.has(req.path))||(req.method==='POST'&&req.path==='/api/auth/login'))return next();
  if(session(req,res))return next();
  if(['GET','HEAD'].includes(req.method)&&(req.path==='/'||(!req.path.startsWith('/api')&&req.path.endsWith('.html'))))return res.redirect(303,'/login.html');
@@ -52,19 +66,28 @@ function login(req,res){
  if(!native&&!req.is('application/json'))return res.status(415).json({ok:false,mensaje:'Formato no permitido.'});
  const {username:user,password:pass}=req.body||{};
  const remember=native?req.body?.remember==='true':(req.body?.remember??false);
- const fail=(code,mensaje)=>native?res.redirect(303,'/login.html?error=login'):res.status(code).json({ok:false,mensaje});
+ const fail=(code,mensaje,reason='login')=>native?loginRedirect(req,res,reason):res.status(code).json({ok:false,mensaje,requestId:req.requestId||null});
  if(typeof user!=='string'||typeof pass!=='string'||user.length>254||pass.length>1024||typeof remember!=='boolean')return fail(400,'Revisa tus datos de acceso.');
  if(!username||!password)return fail(503,'El acceso todavía no está configurado.');
  const userOk=equal(user,username),passOk=equal(pass,password);
  if(!userOk||!passOk)return fail(401,'Usuario o contraseña incorrectos.');
  const now=Date.now();for(const [k,s] of sessions)if(s.expires<=now)sessions.delete(k);
- const old=token(req);if(old)sessions.delete(key(old));
- if(sessions.size>=MAX_SESSIONS)return fail(503,'No es posible iniciar otra sesión en este momento.');
- const t=crypto.randomBytes(32).toString('hex'),duration=remember?REMEMBER:8*HOUR;
- sessions.set(key(t),{expires:now+duration,remember});
- persist();
+ const old=token(req),oldKey=old&&key(old),oldSession=oldKey&&sessions.get(oldKey);
+ if(sessions.size-(oldSession?1:0)>=MAX_SESSIONS)return fail(503,'No es posible iniciar otra sesión en este momento.','unavailable');
+ const t=crypto.randomBytes(32).toString('hex'),duration=remember?REMEMBER:8*HOUR,newKey=key(t);
+ if(oldSession)sessions.delete(oldKey);
+ sessions.set(newKey,{expires:now+duration,remember});
+ // Las sesiones normales no requieren acceso al disco. Solo guardar si se
+ // crea o revoca una sesión persistente; nunca emitir cookie si falla el guardado.
+ if(remember||oldSession?.remember){
+  try{persist();}catch(error){
+   sessions.delete(newKey);if(oldSession)sessions.set(oldKey,oldSession);
+   console.error('[SESSION_STORE_ERROR]',JSON.stringify({requestId:req.requestId||null,code:error.code||'SESSION_STORE'}));
+   return fail(503,'No se pudo guardar la sesión recordada. Intenta sin Recordarme o contacta al administrador.','session');
+  }
+ }
  res.cookie(COOKIE,t,{...options,...(remember?{maxAge:duration}:{})});
  if(native)return res.redirect(303,'/index.html');
  res.json({ok:true});
 }
-module.exports={assertConfigured,guard,login,logout,session,sameOrigin};
+module.exports={assertConfigured,guard,login,logout,session,sameOrigin,originAllowed,nativeLogin,loginRedirect};

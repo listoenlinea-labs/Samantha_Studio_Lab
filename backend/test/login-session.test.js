@@ -2,7 +2,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 process.env.NODE_ENV='production';
 process.env.SITE_USER='ssl-test-user';process.env.SITE_PASSWORD='ssl-test-password';
+const os=require('node:os');
+const sessionDir=fs.mkdtempSync(path.join(os.tmpdir(),'samantha-login-test-'));
+process.env.SSL_SESSION_FILE=path.join(sessionDir,'sessions.json');
+process.env.SSL_PUBLIC_ORIGIN='https://consultorio-dentista.listoenlinea.host';
 const app=require('../src/app');
+test.after(()=>fs.rmSync(sessionDir,{recursive:true,force:true}));
 test('login público, sesión segura y protección de todos los recursos clínicos',async t=>{
  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
  t.after(()=>new Promise(resolve=>server.close(resolve)));
@@ -32,7 +37,7 @@ test('login público, sesión segura y protección de todos los recursos clínic
  const cross=await request('/api/auth/logout',{method:'POST',headers:{...headers,'Sec-Fetch-Site':'cross-site'}});assert.equal(cross.status,403);
  const out=await request('/api/auth/logout',{method:'POST',headers});assert.equal(out.status,200);assert.match(out.headers.get('set-cookie'),/Expires=/i);
  assert.equal((await request('/api/auth/me',{headers})).status,401);
- const remembered=await sign({...valid,remember:true});assert.equal(remembered.status,200);assert.match(remembered.headers.get('set-cookie'),/Max-Age=86400/);
+ const remembered=await sign({...valid,remember:true});assert.equal(remembered.status,200);assert.match(remembered.headers.get('set-cookie'),/Max-Age=2592000/);
 });
 test('login con SVG manuscrito, arte dental y formulario real sin scripts inline',()=>{
  const read=p=>fs.readFileSync(path.join(__dirname,'../../docs',p),'utf8');
@@ -43,4 +48,38 @@ test('login con SVG manuscrito, arte dental y formulario real sin scripts inline
  assert.doesNotMatch(h,/<script>|onclick=|Demo visual/);
  assert.match(css,/@keyframes ssl-write/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/animation:float/);assert.match(css,/animation:twinkle/);
  assert.match(js,/fetch\('\/api\/auth\/login'/);assert.match(js,/if\(!response.ok\|\|!result.ok\)/);
+});
+
+test('Hostinger proxy: origen HTTPS público, formulario nativo y referencia de errores',async t=>{
+ const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const origin='https://consultorio-dentista.listoenlinea.host';
+ const data={username:'ssl-test-user',password:'ssl-test-password',remember:true};
+ const sign=(payload,site=origin,native=false)=>fetch(base+'/api/auth/login',{
+  method:'POST',redirect:'manual',headers:{Origin:site,'Sec-Fetch-Site':'same-origin','Content-Type':native?'application/x-www-form-urlencoded':'application/json'},
+  body:native?new URLSearchParams(payload):JSON.stringify(payload)
+ });
+ const normal=await sign({...data,remember:false});
+ assert.equal(normal.status,200);assert.match(normal.headers.get('x-request-id'),/^[A-F0-9]{12}$/);
+ assert.match(normal.headers.get('set-cookie'),/HttpOnly/i);
+ const native=await sign(data,origin,true);
+ assert.equal(native.status,303);assert.equal(native.headers.get('location'),'/index.html');
+ assert.match(native.headers.get('set-cookie'),/Max-Age=2592000/);
+ const wrong=await sign({...data,password:'wrong'},origin,true);
+ assert.equal(wrong.status,303);assert.match(wrong.headers.get('location'),/^\/login\.html\?error=login&ref=[A-F0-9]{12}$/);
+ const denied=await sign(data,'https://untrusted.example');
+ assert.equal(denied.status,403);const error=await denied.json();
+ assert.equal(error.codigo,'ORIGIN_DENIED');assert.equal(error.requestId,denied.headers.get('x-request-id'));
+ const deniedForm=await sign(data,'https://untrusted.example',true);
+ assert.equal(deniedForm.status,303);assert.match(deniedForm.headers.get('location'),/error=origin&ref=/);
+ assert.equal(deniedForm.headers.get('set-cookie'),null);
+ // Simular un almacén no escribible sin depender de permisos del usuario de CI.
+ fs.rmSync(process.env.SSL_SESSION_FILE,{force:true});fs.mkdirSync(process.env.SSL_SESSION_FILE);
+ t.after(()=>fs.rmSync(process.env.SSL_SESSION_FILE,{recursive:true,force:true}));
+ const unavailable=await sign(data,origin,true);
+ assert.equal(unavailable.status,303);assert.match(unavailable.headers.get('location'),/error=session&ref=/);
+ assert.equal(unavailable.headers.get('set-cookie'),null);
+ const fallback=await sign({...data,remember:false});
+ assert.equal(fallback.status,200);assert.doesNotMatch(fallback.headers.get('set-cookie'),/Max-Age/i);
 });

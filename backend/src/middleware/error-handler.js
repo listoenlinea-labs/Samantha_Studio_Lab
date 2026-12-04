@@ -1,5 +1,6 @@
 'use strict';
 const multer = require('multer');
+const auth = require('./auth');
 
 // Ninguna respuesta ni log deben exponer consultas SQL, contenido de recetas,
 // alergias, nombres o valores de formularios clínicos.
@@ -18,10 +19,12 @@ function errorHandler(error, req, res, _next) {
     };
     console.error('[CLINICAL_API_ERROR]', JSON.stringify(diagnostic));
 
+    if(auth.nativeLogin(req))return auth.loginRedirect(req,res,code==='ORIGIN_DENIED'?'origin':'unavailable');
     const reply = (status, message, publicCode) => res.status(status).json({
         ok: false, mensaje: message, codigo: publicCode, requestId: requestId || null
     });
 
+    if (code === 'ORIGIN_DENIED') return reply(403, 'Origen no permitido. Abre el portal oficial del consultorio.', 'ORIGIN_DENIED');
     if (error?.type === 'entity.too.large' || error?.code === 'LIMIT_FILE_SIZE') {
         return reply(413, 'El archivo o contenido supera el tamaño permitido. Usa uno más pequeño.', 'TOO_LARGE');
     }
