@@ -202,9 +202,10 @@ router.get('/citas', async (req, res, next) => {
              FROM citas c INNER JOIN pacientes p ON p.id_paciente = c.id_paciente
              WHERE c.inicio_at >= ? AND c.inicio_at < DATE_ADD(?, INTERVAL 1 DAY)
                AND c.estado NOT IN ('CANCELADA', 'NO_ASISTIO')
-             ORDER BY c.inicio_at LIMIT 500`,
+             ORDER BY c.inicio_at LIMIT 5001`,
             [from, to]
         );
+        if(items.length>5000)return res.status(413).json({ok:false,mensaje:'Hay demasiadas citas en el periodo para calcular disponibilidad con seguridad.'});
         return res.json({ items });
     } catch (error) {
         next(error);
