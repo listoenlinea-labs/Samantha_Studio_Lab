@@ -40,3 +40,25 @@ body.samantha-app-page .ssl-home-kpi-value{color:#564266!important}
  .ssl-home-bubbles i:nth-child(1){width:106px;height:106px}.ssl-home-bubbles i:nth-child(2){width:66px;height:66px}
 }
 @media(prefers-reduced-motion:reduce){.ssl-home-bubbles i,.ssl-home-hero-art{animation:none!important}}
+
+/* Final sidebar cascade: Yerena proportions, Samantha palette. */
+body.samantha-app-page #appSidebar.app-nav .ssl-nav-section{font:800 9px/1.5 system-ui,sans-serif!important;letter-spacing:1.8px!important;color:#9c88aa!important;margin:25px 22px 10px!important;padding:0!important;text-transform:uppercase}
+body.samantha-app-page #appSidebar.app-nav>a.active,body.samantha-app-page #appSidebar.app-nav .nav-group-menu a.active{background:#eadcf3!important;border:0!important;box-shadow:none!important;border-left:0!important}
+body.samantha-app-page #appSidebar.app-nav>a.active::before,body.samantha-app-page #appSidebar.app-nav>a.active::after{content:none!important;display:none!important}
+body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-trigger{justify-content:flex-start!important}
+body.samantha-app-page #appSidebar.app-nav>a,body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-trigger{gap:13px!important}
+@media(max-width:760px){
+ body.samantha-app-page #appSidebar.app-nav{width:min(64vw,280px)!important;max-width:calc(100vw - 42px)!important;background:linear-gradient(175deg,#f7f0fa,#fcfafc 73%)!important;box-shadow:8px 0 28px #4b365914!important}
+ body.samantha-app-page.nav-open .sidebar-collapse-toggle{left:calc(min(64vw,280px) - 1px)!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand{min-height:100px!important;padding:20px 20px 24px!important;background:transparent!important;border:0!important;position:relative}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand::after{content:"";position:absolute;bottom:0;left:20px;right:20px;border-bottom:1px solid #e3d8ea}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand img{width:36px!important;height:36px!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand strong{font:400 16px/1.2 Georgia,serif!important;white-space:normal!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand small{font-size:9px!important;letter-spacing:1.5px!important}
+ body.samantha-app-page #appSidebar.app-nav>a,body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-trigger{min-height:44px!important;padding:10px 15px!important;font-size:12px!important;border-radius:12px!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-bottom{background:#faf7fc!important;padding:12px!important;border-top:1px solid #e3d8ea!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-account strong{font-size:11px!important;white-space:normal!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-account small{font-size:10px!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-account>.ssl-logout-mobile{width:37px!important;height:37px!important;min-width:37px!important;min-height:37px!important}
+ body.samantha-app-page.nav-open #sidebarScrim.sidebar-scrim{backdrop-filter:none!important;background:#33283e59!important}
+}
