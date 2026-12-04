@@ -83,3 +83,26 @@ test('Hostinger proxy: origen HTTPS público, formulario nativo y referencia de 
  const fallback=await sign({...data,remember:false});
  assert.equal(fallback.status,200);assert.doesNotMatch(fallback.headers.get('set-cookie'),/Max-Age/i);
 });
+
+test('iOS: Origin null legítimo, JSON de mismo origen y rechazo de sitios ajenos',async t=>{
+ const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const payload={username:'ssl-test-user',password:'ssl-test-password',remember:false};
+ const sign=(headers,body=payload)=>fetch(base+'/api/auth/login',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+ const opaque=await sign({Origin:'null','Sec-Fetch-Site':'same-origin'});
+ assert.equal(opaque.status,200);assert.equal(opaque.headers.get('access-control-allow-origin'),null);
+ const legacy=await sign({Origin:'null','X-SSL-Request':'1'});
+ assert.equal(legacy.status,200);assert.equal(legacy.headers.get('access-control-allow-origin'),null);
+ const denied=await sign({Origin:'null','Sec-Fetch-Site':'cross-site','X-SSL-Request':'1'});
+ assert.equal(denied.status,403);
+ const opaqueNative=await fetch(base+'/api/auth/login',{method:'POST',redirect:'manual',headers:{Origin:'null','Sec-Fetch-Site':'same-origin','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:payload.username,password:payload.password})});
+ assert.equal(opaqueNative.status,303);assert.equal(opaqueNative.headers.get('location'),'/index.html');
+ const foreign=await sign({Origin:'https://untrusted.example','X-SSL-Request':'1'});
+ assert.equal(foreign.status,403);assert.equal(foreign.headers.get('set-cookie'),null);
+ const unproven=await sign({Origin:'null'});assert.equal(unproven.status,403);
+ const preflight=await fetch(base+'/api/auth/login',{method:'OPTIONS',headers:{Origin:'null','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-ssl-request'}});
+ assert.equal(preflight.headers.get('access-control-allow-origin'),null);
+ const unauthorized=await fetch(base+'/api/profile/photo');assert.equal(unauthorized.status,401);
+ const rejected=await fetch(base+'/api/profile/photo',{method:'PUT',headers:{Cookie:opaque.headers.get('set-cookie').split(';')[0],'Content-Type':'application/json'},body:JSON.stringify({photo_data:'invalid'})});
+ assert.equal(rejected.status,400);
+});
