@@ -284,44 +284,21 @@
     return `<div class="agenda-day">${items.map((a) => `<article class="appointment ${a.kind}"><div class="appointment-time"><strong>${esc(a.time)}</strong><span>${a.minutes} min</span></div><div class="appointment-copy"><strong>${esc(a.patient)}</strong><span>${esc(a.treatment)} · ${esc(a.doctor)}</span>${a.chair ? `<span class="appointment-chair chair-${a.chair.toLowerCase()}">Silla ${a.chair}${a.chair === 'A' ? ' · Camitas' : ' · General'}</span>` : ''}${a.note ? `<span class="negative">● ${esc(a.note)}</span>` : ''}</div><div class="appointment-actions">${status(a.state, a.state === 'Confirmada' ? 'success' : 'warning')}${a.idCita ? `<button class="button soft" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(a.idCita)}">Ver cita</button>` : a.idPaciente ? `<a class="button soft" href="historial-paciente.html?id=${Number(a.idPaciente)}">Ver expediente</a>` : clinical ? button('Registrar', 'soft', `data-modal="procedure" data-patient="${esc(a.patient)}"`) : button('WhatsApp', 'soft', 'data-toast="Recordatorio preparado; requiere conectar WhatsApp Business API."')}</div></article>`).join('')}</div>`;
   }
 
-  function chairAvailabilityBoard() {
-    if (!demoAppointments.some((appointment) => appointment.chair)) {
-      return '<div class="card live-empty">La base de datos aún no registra la silla asignada a cada cita. Consulta las vistas Día, Semana y Mes para ver las citas existentes.</div>';
-    }
-    return `<section class="dc-chair-section" aria-labelledby="chairAvailabilityTitle">
-      <div class="dc-chair-section-head">
-        <div><p class="eyebrow">Resumen de ocupación de hoy</p><h2 id="chairAvailabilityTitle">Reservas de las tres sillas</h2><p>Compara rápidamente las reservas de hoy y después consulta el detalle diario, semanal o mensual de cada silla.</p></div>
-        ${status('3 sillas activas', 'success')}
-      </div>
-      <div class="dc-chair-grid">
-        ${dentalChairs.map((chair) => {
-      const appointments = demoAppointments.filter((appointment) => appointment.chair === chair.id);
-      const availableSlots = Math.max(0, 6 - appointments.length);
-      const usage = Math.round((appointments.length / 6) * 100);
-      return `<article class="dc-chair-card ${chair.tone}">
-            <div class="dc-chair-card-head">
-              <div><span class="dc-chair-id">${chair.name}</span><h3>${chair.specialty}</h3></div>
-              <span class="dc-chair-rule">${chair.id === 'A' ? 'Sólo camitas' : 'Sin camitas'}</span>
-            </div>
-            <p>${chair.rule}</p>
-            <div class="dc-chair-capacity"><strong>${availableSlots} espacios disponibles</strong><span>${appointments.length} ${appointments.length === 1 ? 'reserva' : 'reservas'}</span></div>
-            <div class="dc-chair-progress" aria-label="${usage}% de ocupación"><span style="width:${usage}%"></span></div>
-            <div class="dc-chair-next"><span>Próximo espacio</span><strong>${chair.nextAvailable}</strong></div>
-            <div class="dc-chair-slots">
-              ${appointments.map((appointment) => `<div class="dc-chair-slot"><time>${appointment.time}</time><span><strong>${appointment.patient}</strong><small>${appointment.treatment}</small></span></div>`).join('')}
-            </div>
-          </article>`;
-    }).join('')}
-      </div>
-    </section>`;
+  function chairAvailabilityBoard(items=[],error='') {
+    if(error)return '<p class="live-empty">'+esc(error)+'</p>';
+    const unassigned=items.filter(x=>!x.chair);
+    return '<section class="dc-chair-section"><div class="dc-chair-section-head"><div><p class="eyebrow">Agenda del día seleccionado</p><h2>Reservas por silla</h2></div></div><div class="dc-chair-grid">'+dentalChairs.map(chair=>{
+      const rows=items.filter(x=>x.chair===chair.id);
+      return '<article class="dc-chair-card '+chair.tone+'"><div class="dc-chair-card-head"><div><span class="dc-chair-id">'+esc(chair.name)+'</span><h3>'+esc(chair.specialty)+'</h3></div></div><div class="dc-chair-capacity"><strong>'+rows.length+' citas</strong><span>'+rows.reduce((n,x)=>n+x.minutes,0)+' min reservados</span></div><div class="dc-chair-slots">'+(rows.length?rows.map(x=>'<button class="dc-chair-week-appointment" type="button" data-modal="appointmentDetails" data-appointment-id="'+Number(x.idCita)+'"><time>'+esc(x.time)+'</time><strong>'+esc(x.patient)+'</strong><span>'+esc(x.treatment)+'</span></button>').join(''):'<p class="dc-chair-empty">Sin reservas asignadas</p>')+'</div></article>';
+    }).join('')+'</div>'+(unassigned.length?'<section class="card"><h3>Citas pendientes de asignar silla</h3><p>Selecciona una cita para asignar A, B o C.</p>'+appointmentRows(unassigned)+'</section>':'')+'</section>';
   }
 
   function chairModeView() {
     return `<section class="dc-agenda-mode-view dc-chair-mode" data-agenda-mode-view="chairs" hidden>
-      ${chairAvailabilityBoard()}
+      <div id="chairAvailabilityBoard"></div>
       <section class="dc-chair-schedule card">
         <div class="dc-chair-schedule-head">
-          <div><p class="eyebrow">Disponibilidad sin cálculos</p><h2>Agenda por silla</h2><p>Selecciona una silla y después usa Día, Semana o Mes para revisar únicamente sus citas.</p></div>
+          <div><p class="eyebrow">RESERVAS DEL CONSULTORIO</p><h2>Agenda por silla</h2><p>Selecciona una silla y después usa Día, Semana o Mes para revisar únicamente sus citas.</p></div>
           <div class="dc-chair-tabs" role="tablist" aria-label="Seleccionar silla">
             ${dentalChairs.map((chair, index) => `<button class="dc-chair-tab${index === 0 ? ' active' : ''}" type="button" role="tab" data-chair-select="${chair.id}" aria-selected="${index === 0}"><strong>${chair.name}</strong><span>${chair.specialty}</span></button>`).join('')}
           </div>
@@ -378,7 +355,7 @@
       state: item.estado === 'CONFIRMADA' ? 'Confirmada' : 'Por confirmar',
       rawState: item.estado, esFicticio: Boolean(item.esFicticio),
       kind: item.estado === 'CONFIRMADA' ? 'normal' : 'pending',
-      tone: item.estado === 'CONFIRMADA' ? 'sage' : 'gold', chair: null };
+      tone: item.estado === 'CONFIRMADA' ? 'sage' : 'gold', chair: ['A','B','C'].includes(item.silla)?item.silla:null };
   }
 
   async function loadAgendaAppointments(date) {
@@ -1356,14 +1333,7 @@
   }
 
   function renderLiveReports() {
-    if (!clinicalData) return liveUnavailable();
-    const m = clinicalData.metricas;
-    shell(hero('Reporte operativo', 'Datos registrados en el consultorio.',
-      'Resumen de pacientes, expedientes, citas y tareas consultado en MySQL.') +
-      `<section class="grid kpis">${kpi('Pacientes activos', number.format(m.pacientes), 'Registro actual', 'var(--lilac-200)')}
-      ${kpi('Citas del día', number.format(m.citas), `${m.confirmadas} confirmadas`, 'var(--peach-200)')}
-      ${kpi('Historias clínicas', number.format(m.historias), 'Vigentes', 'var(--gold-400)')}
-      ${kpi('Seguimientos', number.format(m.tareas), 'Pendientes', 'var(--sage-500)')}</section>`);
+    shell('<div id="sslReports"></div>');
   }
 
   function renderRecipes() {
@@ -1433,6 +1403,7 @@
             <div class="field wide"><label for="editAppointmentReason">Motivo</label><input class="input" id="editAppointmentReason" name="motivo" maxlength="255" value="${esc(appointment.treatment)}" required></div>
             <div class="field"><label for="editAppointmentDoctor">Profesional</label><input class="input" id="editAppointmentDoctor" name="doctor" maxlength="160" value="${esc(appointment.doctor === 'Por asignar' ? '' : appointment.doctor)}"></div>
             <div class="field"><label for="editAppointmentStatus">Estado</label><select class="select" id="editAppointmentStatus" name="estado">${[['PROGRAMADA', 'Programada'], ['POR_CONFIRMAR', 'Por confirmar'], ['CONFIRMADA', 'Confirmada'], ['EN_SALA', 'En sala'], ['FINALIZADA', 'Finalizada'], ['NO_ASISTIO', 'No asistió']].map(([value, label]) => `<option value="${value}" ${appointment.rawState === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+            <div class="field"><label for="editAppointmentChair">Silla asignada</label><select class="select" id="editAppointmentChair" name="silla" required><option value="" disabled ${!appointment.chair?'selected':''}>Seleccionar silla</option>${['A','B','C'].map(c=>`<option value="${c}" ${appointment.chair===c?'selected':''}>Silla ${c} · ${c==='A'?'Camitas':'General'}</option>`).join('')}</select></div>
             <div class="field wide"><label for="editAppointmentNote">Observaciones</label><textarea class="textarea" id="editAppointmentNote" name="comentario" maxlength="4000">${esc(appointment.comment || '')}</textarea></div>
           </div>
           <p id="appointmentActionError" class="negative" role="alert" hidden></p>
@@ -1450,7 +1421,7 @@
           <div><dt>Fecha</dt><dd>${esc(date)}</dd></div>
           <div><dt>Horario</dt><dd>${esc(appointment.time)}${appointment.endTime ? ` – ${esc(appointment.endTime)}` : ''} · ${appointment.minutes} min</dd></div>
           <div><dt>Motivo</dt><dd>${esc(appointment.treatment)}</dd></div>
-          <div><dt>Profesional</dt><dd>${esc(appointment.doctor)}</dd></div>
+          <div><dt>Profesional</dt><dd>${esc(appointment.doctor)}</dd></div><div><dt>Silla</dt><dd>${appointment.chair?'Silla '+esc(appointment.chair):'Pendiente de asignar'}</dd></div>
           <div><dt>Estado</dt><dd>${status(appointment.rawState, appointment.rawState === 'CONFIRMADA' ? 'success' : 'warning')}</dd></div>
           <div><dt>Observaciones</dt><dd>${esc(appointment.comment || 'Sin observaciones registradas.')}</dd></div>
         </dl>
@@ -2458,6 +2429,7 @@
       if (loadedAgendaMonth === monthKey) { renderAgendaData(); return; }
       const request = ++agendaRequest;
       loadedAgendaMonth = monthKey;
+      if(currentAgendaMode==='chairs'){const target=document.getElementById('chairScheduleTimeline');if(target)target.textContent='Consultando reservas…';}
       loadAgendaAppointments(new Date(agendaDate)).then(() => {
         if (request === agendaRequest) updateAgendaPeriod();
       }).catch((error) => {
@@ -2481,10 +2453,10 @@
       const timeline = document.getElementById('chairScheduleTimeline');
       if (!timeline) return;
 
-      if (!agendaRecords.some((item) => item.chair)) {
-        timeline.innerHTML = '<p class="live-empty">Las citas existentes todavía no tienen una silla asignada en MySQL. Esta vista se activará al guardar esa asignación.</p>';
-        return;
-      }
+      const dateKeyForBoard=toDateKey(agendaDate);
+      const board=document.getElementById('chairAvailabilityBoard');
+      if(board)board.innerHTML=chairAvailabilityBoard(agendaRecords.filter(item=>item.date===dateKeyForBoard),agendaError);
+      if(agendaError){timeline.textContent='No se pudo consultar la disponibilidad. Vuelve a intentar.';return;}
 
       const chair = dentalChairs.find((item) => item.id === selectedChair) || dentalChairs[0];
       const dateKey = toDateKey(agendaDate);
@@ -2505,7 +2477,7 @@
         timeline.innerHTML = `${summary}<div class="dc-chair-week">${days.map((date) => {
           const key = toDateKey(date);
           const items = chairAppointmentsForDate(chair.id, key);
-          return `<article class="dc-chair-week-day"><header><span>${shortDayNames[date.getDay()]}</span><strong>${date.getDate()} ${monthNames[date.getMonth()].slice(0, 3)}</strong><small>${items.length} ${items.length === 1 ? 'cita' : 'citas'}</small></header><div>${items.length ? items.map((item) => `<button type="button" class="dc-chair-week-appointment" data-modal="appointment" data-date="${key}" data-time="${item.time}" data-chair="${chair.id}"><time>${item.time}</time><strong>${item.patient}</strong><span>${item.treatment}</span></button>`).join('') : '<p class="dc-chair-empty">Día disponible</p>'}</div><button class="dc-chair-week-add" type="button" data-modal="appointment" data-date="${key}" data-chair="${chair.id}">＋ Agendar</button></article>`;
+          return `<article class="dc-chair-week-day"><header><span>${shortDayNames[date.getDay()]}</span><strong>${date.getDate()} ${monthNames[date.getMonth()].slice(0, 3)}</strong><small>${items.length} ${items.length === 1 ? 'cita' : 'citas'}</small></header><div>${items.length ? items.map((item) => `<button type="button" class="dc-chair-week-appointment" data-modal="appointmentDetails" data-appointment-id="${Number(item.idCita)}"><time>${esc(item.time)}</time><strong>${esc(item.patient)}</strong><span>${esc(item.treatment)}</span></button>`).join('') : '<p class="dc-chair-empty">Sin reservas asignadas</p>'}</div><button class="dc-chair-week-add" type="button" data-modal="appointment" data-date="${key}" data-chair="${chair.id}">＋ Agendar</button></article>`;
         }).join('')}</div>`;
         return;
       }
@@ -2521,25 +2493,25 @@
           const key = toDateKey(date);
           const items = chairAppointmentsForDate(chair.id, key);
           const muted = date.getMonth() !== month;
-          return `<button class="dc-chair-month-day${muted ? ' muted' : ''}${items.length ? ' reserved' : ''}" type="button" data-modal="appointment" data-date="${key}" data-chair="${chair.id}"><strong>${date.getDate()}</strong>${items.length ? `<span>${items.length} ${items.length === 1 ? 'reserva' : 'reservas'}</span><small>${items.map((item) => item.time).join(' · ')}</small>` : (!muted ? '<span>Disponible</span>' : '')}</button>`;
+          return `<button class="dc-chair-month-day${muted ? ' muted' : ''}${items.length ? ' reserved' : ''}" type="button" data-modal="appointment" data-date="${key}" data-chair="${chair.id}"><strong>${date.getDate()}</strong>${items.length ? `<span>${items.length} ${items.length === 1 ? 'reserva' : 'reservas'}</span><small>${items.map((item) => item.time).join(' · ')}</small>` : (!muted ? '<span>Sin reservas</span>' : '')}</button>`;
         }).join('')}</div>`;
         return;
       }
 
-      timeline.innerHTML = `${summary}<div class="dc-chair-day-count"><strong>${appointments.length} citas</strong><span>${20 - appointments.reduce((total, item) => total + Math.ceil(item.minutes / 30), 0)} espacios de 30 min libres</span></div><div class="dc-chair-hours">${slots.map((slotMinutes) => {
+      timeline.innerHTML = `${summary}<div class="dc-chair-day-count"><strong>${appointments.length} citas</strong><span>${Math.max(0,slots.filter(slot=>!appointments.some(item=>{const [h,m]=item.time.split(':').map(Number);const start=h*60+m;return start<slot+30&&start+item.minutes>slot;})).length)} intervalos sin reserva asignada</span></div><div class="dc-chair-hours">${slots.map((slotMinutes) => {
           const startingAppointment = appointments.find((item) => {
             const [hours, minutes] = item.time.split(':').map(Number);
-            return hours * 60 + minutes === slotMinutes;
+            return hours * 60 + minutes >= slotMinutes && hours * 60 + minutes < slotMinutes+30;
           });
           const coveringAppointment = appointments.find((item) => {
             const [hours, minutes] = item.time.split(':').map(Number);
             const start = hours * 60 + minutes;
-            return slotMinutes > start && slotMinutes < start + item.minutes;
+            return start < slotMinutes + 30 && start + item.minutes > slotMinutes;
           });
           const time = minutesToTime(slotMinutes);
-          if (startingAppointment) return `<div class="dc-chair-hour occupied"><time>${time}</time><div><strong>${startingAppointment.patient}</strong><span>${startingAppointment.treatment} · ${startingAppointment.minutes} min</span></div><span class="dc-slot-state">Ocupado</span></div>`;
-          if (coveringAppointment) return `<div class="dc-chair-hour occupied continuing"><time>${time}</time><div><strong>Continuación de cita</strong><span>${coveringAppointment.patient}</span></div><span class="dc-slot-state">Ocupado</span></div>`;
-          return `<button class="dc-chair-hour available" type="button" data-modal="appointment" data-date="${dateKey}" data-time="${time}" data-chair="${chair.id}"><time>${time}</time><div><strong>Horario disponible</strong><span>Seleccionar para crear una cita</span></div><span class="dc-slot-state">＋ Agendar</span></button>`;
+          if (startingAppointment) return `<div class="dc-chair-hour occupied"><time>${time}</time><div><strong>${esc(startingAppointment.patient)}</strong><span>${esc(startingAppointment.treatment)} · ${startingAppointment.minutes} min</span></div><span class="dc-slot-state">Ocupado</span></div>`;
+          if (coveringAppointment) return `<div class="dc-chair-hour occupied continuing"><time>${time}</time><div><strong>Continuación de cita</strong><span>${esc(coveringAppointment.patient)}</span></div><span class="dc-slot-state">Ocupado</span></div>`;
+          return `<button class="dc-chair-hour available" type="button" data-modal="appointment" data-date="${dateKey}" data-time="${time}" data-chair="${chair.id}"><time>${time}</time><div><strong>Horario sin reserva asignada</strong><span>Seleccionar para crear una cita</span></div><span class="dc-slot-state">＋ Agendar</span></button>`;
         }).join('')}</div>`;
     }
 
