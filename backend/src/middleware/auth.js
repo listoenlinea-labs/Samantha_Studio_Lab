@@ -37,7 +37,7 @@ function originAllowed(req,origin){
   return u.host===req.get('host')||(production&&u.origin===publicOrigin);
  }catch{return false;}
 }
-function nativeLogin(req){return req.method==='POST'&&req.path==='/api/auth/login'&&Boolean(req.is('application/x-www-form-urlencoded'));}
+function nativeLogin(req){return req.method==='POST'&&(req.originalUrl||req.url||'').split('?')[0]==='/api/auth/login'&&Boolean(req.is('application/x-www-form-urlencoded'));}
 function loginRedirect(req,res,reason='login'){
  const ref=req.requestId||res.getHeader('X-Request-ID');
  return res.redirect(303,'/login.html?error='+encodeURIComponent(reason)+(ref?'&ref='+encodeURIComponent(ref):''));
