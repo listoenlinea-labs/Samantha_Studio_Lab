@@ -1,1 +1,42 @@
-.ssl-session-logout{font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;flex:none;min-height:36px;padding:8px 12px;color:#66586f;background:#f8f3fb;border:1px solid #dfd1eb;border-radius:10px}.ssl-session-logout:hover{background:#ede4f6}.ssl-session-logout:disabled{opacity:.6;cursor:wait}.ssl-session-logout:focus-visible{outline:2px solid #80649f;outline-offset:2px}.ssl-session-fallback{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;box-shadow:0 3px 12px #66586f25}.ssl-standalone-sidebar>.ssl-session-logout{margin:12px}.dc-header-tools>.ssl-session-logout{white-space:nowrap}@media(max-width:550px){.dc-header-tools>.ssl-session-logout{font-size:10px;padding:6px 7px;min-height:36px}}
+/* Samantha: lavanda, rosa suave y dorado; navegación inspirada en Yerena. */
+.ssl-session-logout{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:650 12px/1.25 system-ui,sans-serif;cursor:pointer;flex:none;min-height:44px;padding:9px 13px;color:#745389;background:#eee4f5;border:1px solid #d9c5e6;border-radius:13px}
+.ssl-session-logout svg,.ssl-nav-icon{width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ssl-session-logout:hover{background:#e6d6ef;color:#5b3d74}.ssl-session-logout:disabled{opacity:.55;cursor:wait}.ssl-session-logout:focus-visible{outline:2px solid #80649f;outline-offset:2px}
+.ssl-session-fallback{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:80;box-shadow:0 3px 12px #66586f25}
+.ssl-standalone-sidebar>.ssl-session-logout{margin:12px 0;width:100%}.ssl-logout-mobile{display:none}
+body.samantha-app-page .dc-header .app-nav .ssl-nav-section{font:800 10px/1.4 system-ui,sans-serif;letter-spacing:.15em;color:#907ba1;margin:16px 13px 6px!important;padding:0!important}
+body.samantha-app-page .dc-header .app-nav>a,body.samantha-app-page .dc-header .app-nav>.nav-group>.nav-group-trigger,body.samantha-app-page .dc-header .nav-group-menu a{display:flex!important;align-items:center!important;gap:11px!important}
+body.samantha-app-page .dc-header .app-nav a .ssl-nav-icon,body.samantha-app-page .dc-header .nav-group-trigger .ssl-nav-icon{color:#9279a5;display:block!important}
+body.samantha-app-page .dc-header .app-nav a.active .ssl-nav-icon{color:#71538a}
+body.samantha-app-page .dc-header .app-nav .nav-group-menu .ssl-nav-icon{width:15px;height:15px}
+body.samantha-app-page .dc-header .app-nav>a.active{background:#eadcf3!important;border-color:#e5d4ee!important;box-shadow:none!important}
+body.samantha-app-page .app-main{background:radial-gradient(ellipse at 5% 4%,#ede3f3a8,transparent 34%),radial-gradient(ellipse at 96% 12%,#f5e9e9a0,transparent 33%),#faf7fb!important}
+body.samantha-app-page .ssl-home-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#e6d8ef 0%,#f5eaf6 57%,#fff3e8 100%)!important;border:1px solid #eadced!important;border-radius:24px!important;box-shadow:0 10px 28px #80629612}
+.ssl-home-hero-copy{position:relative;z-index:2}.ssl-home-hero-art{z-index:1;animation:ssl-float-logo 7s ease-in-out infinite}
+.ssl-home-bubbles{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ssl-home-bubbles i{position:absolute;display:block;border:1px solid #fff9;border-radius:50%;background:radial-gradient(circle at 28% 24%,#ffffffa8,#e2c9ef35 55%,#e2c9ef12);animation:ssl-float-bubble 11s ease-in-out infinite;box-shadow:inset 0 0 12px #ffffff64}
+.ssl-home-bubbles i:nth-child(1){width:150px;height:150px;right:5%;top:-42px}
+.ssl-home-bubbles i:nth-child(2){width:90px;height:90px;right:21%;bottom:-31px;animation-delay:-3s}
+.ssl-home-bubbles i:nth-child(3){width:40px;height:40px;right:37%;top:18px;animation-delay:-6s}
+.ssl-home-bubbles i:nth-child(4){width:22px;height:22px;right:8%;bottom:13px;animation-delay:-5s;background:#e9d49b55}
+.ssl-home-bubbles i:nth-child(5){width:58px;height:58px;left:-20px;bottom:-15px;animation-delay:-8s}
+@keyframes ssl-float-bubble{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}@keyframes ssl-float-logo{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+body.samantha-app-page .ssl-home-kpi{border-radius:17px!important;box-shadow:0 4px 16px #8062960b!important}
+body.samantha-app-page .ssl-home-kpi.sky{background:#f0e7f8!important;border:1px solid #dec8ee!important}
+body.samantha-app-page .ssl-home-kpi.mint{background:#f7edf5!important;border:1px solid #ead1e5!important}
+body.samantha-app-page .ssl-home-kpi.peach{background:#fff3e4!important;border:1px solid #eedab3!important}
+body.samantha-app-page .ssl-home-kpi.orchid{background:#eee9fa!important;border:1px solid #dcd2f1!important}
+body.samantha-app-page .ssl-home-kpi-value{color:#564266!important}
+.ssl-connection-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;background:#fff9f1;border:1px solid #ead7b8;border-radius:15px;color:#755c3c}
+.ssl-connection-notice p{font-size:12px;margin:5px 0 0}.ssl-connection-notice a{color:#745389;font-weight:750;white-space:nowrap;text-decoration:underline;min-height:44px;display:flex;align-items:center}
+@media(max-width:760px){
+ body.samantha-app-page .dc-header .app-nav .ssl-nav-section{margin:13px 13px 6px!important;font-size:10px}
+ body.samantha-app-page .dc-header .app-nav>a,body.samantha-app-page .dc-header .app-nav>.nav-group>.nav-group-trigger{min-height:44px!important;padding:10px 13px!important}
+ .ssl-mobile-drawer-account{display:flex!important;align-items:center!important;gap:9px!important}.ssl-mobile-drawer-account>div{flex:1;min-width:0}
+ .ssl-mobile-drawer-account>.ssl-logout-mobile{display:inline-flex!important;margin-left:auto;min-width:44px;width:44px;height:44px;padding:0}
+ .ssl-mobile-drawer-account>.ssl-logout-mobile span{position:absolute!important;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .ssl-logout-primary.ssl-has-drawer{display:none!important}
+ body.samantha-app-page .ssl-home-hero{min-height:150px!important}
+ .ssl-home-bubbles i:nth-child(1){width:106px;height:106px}.ssl-home-bubbles i:nth-child(2){width:66px;height:66px}
+}
+@media(prefers-reduced-motion:reduce){.ssl-home-bubbles i,.ssl-home-hero-art{animation:none!important}}

@@ -7,7 +7,7 @@ const HOUR=3600000, MAX_SESSIONS=1000;
 const username=process.env.SITE_USER,password=process.env.SITE_PASSWORD;
 const digest=value=>crypto.createHash('sha256').update(value).digest();
 const equal=(a,b)=>crypto.timingSafeEqual(digest(a),digest(b));
-const publicFiles=new Set(['/login.html','/assets/css/style.css','/assets/css/doctocliq-inspired.css','/assets/css/consultorio-refresh.css','/assets/css/samantha-pastel.css','/assets/css/samantha-login.css','/assets/js/login.js','/assets/img/logo-ssl.svg']);
+const publicFiles=new Set(['/login.html','/assets/css/style.css','/assets/css/doctocliq-inspired.css','/assets/css/consultorio-refresh.css','/assets/css/samantha-pastel.css','/assets/css/samantha-login.css','/assets/js/login.js','/assets/js/api-config.js','/assets/img/logo-ssl.svg']);
 function assertConfigured(){if(production&&(!username||!password))throw Error('Configura SITE_USER y SITE_PASSWORD para publicar datos clínicos.');}
 function token(req){const raw=req.get('cookie')||'';const values=raw.split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'=')).map(x=>x.slice(COOKIE.length+1));return values.length===1&&/^[a-f0-9]{64}$/.test(values[0])?values[0]:null;}
 function key(t){return digest(t).toString('hex');}

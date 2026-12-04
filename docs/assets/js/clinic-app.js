@@ -1,6 +1,7 @@
 (async function () {
   'use strict';
 
+  if (location.hostname.endsWith('.github.io')) return;
   const seed = window.SSL_SEED || {};
   const page = document.body.dataset.page || 'dashboard';
   const money = new Intl.NumberFormat('es-MX', {
@@ -183,6 +184,8 @@
     return localStorage.getItem('ssl-active-role') || 'Administrador';
   }
 
+  const navIconPaths = {"dashboard":"<path d=\"m3 10 9-7 9 7v10h-6v-7H9v7H3z\"/>","agenda":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2\"/>","pacientes":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1\"/>","clinica":"<path d=\"M20.8 5.6a5.4 5.4 0 0 0-7.6 0L12 6.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z\"/><path d=\"M4 12h5l2-4 3 7 2-3h4\"/>","administracion":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M3 10h18M7 15h4m4 0h2\"/>","inventario":"<path d=\"m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10m-5-16 9 4\"/>"};
+  const navIcon = id => '<svg class="ssl-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(navIconPaths[id]||'<circle cx="12" cy="12" r="3"/>')+'</svg>';
   function navigation(role) {
     const allowedItems = nav.filter((item) => item.id && item.permissions.includes(role));
     const directIds = ['dashboard', 'agenda', 'pacientes'];
@@ -200,7 +203,7 @@
     const badge = (count) => Number(count) > 0
       ? `<span class="nav-badge" aria-label="${Number(count)} notificaciones">${Number(count) > 99 ? '99+' : Number(count)}</span>` : '';
     const link = (item, child = false) =>
-      `<a href="${item.href}" class="${page === item.id ? 'active' : ''}${child ? ' nav-child' : ''}" data-module="${item.id}"><span>${item.label}</span>${badge(item.badge)}</a>`;
+      `<a href="${item.href}" class="${page === item.id ? 'active' : ''}${child ? ' nav-child' : ''}" data-module="${item.id}">${navIcon(item.id)}<span>${item.label}</span>${badge(item.badge)}</a>`;
     const directLinks = directIds
       .map((id) => allowedItems.find((item) => item.id === id))
       .filter(Boolean)
@@ -217,7 +220,7 @@
       const alertCount = items.reduce((total, item) => total + (Number(item.badge) > 0 ? Number(item.badge) : 0), 0);
       return `<div class="nav-group${isActive ? ' active' : ''}">
         <button class="nav-group-trigger" type="button" aria-expanded="false">
-          <span>${group.label}</span>${badge(alertCount)}<span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 12 8" focusable="false"><path d="M1 1.5 6 6.5 11 1.5" /></svg></span>
+          ${navIcon(group.id)}<span>${group.label}</span>${badge(alertCount)}<span class="nav-chevron" aria-hidden="true"><svg viewBox="0 0 12 8" focusable="false"><path d="M1 1.5 6 6.5 11 1.5" /></svg></span>
         </button>
         <div class="nav-group-menu" role="menu" aria-label="${group.label}">
           ${items.map((item) => link(item, true)).join('')}
@@ -226,7 +229,7 @@
     }).join('');
 
     const inventory = allowedItems.find((item) => item.id === 'inventario');
-    return `${directLinks}${groupedLinks}${inventory ? link(inventory) : ''}`;
+    return `<p class="ssl-nav-section">ESPACIO DE TRABAJO</p>${directLinks}<p class="ssl-nav-section">GESTIÓN DEL CONSULTORIO</p>${groupedLinks}${inventory ? link(inventory) : ''}`;
   }
 
   function shell(content) {
@@ -1129,7 +1132,8 @@
         <h1>Todo listo para cada <em>sonrisa.</em></h1>
         <p>Materiales, existencias y reposición organizados en un solo lugar.</p>
         <div class="ssl-inventory-actions">${button('Registrar conteo semanal', 'primary', 'data-toast="Conteo semanal guardado localmente en modo demostración."')}${button('Generar orden de compra', 'secondary', 'data-toast="Orden preparada con insumos críticos y bajos."')}</div>
-      </div><img class="ssl-home-hero-art" src="assets/img/logo-ssl.svg" alt="" loading="lazy"></section>
+      </div><div class="ssl-home-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><img class="ssl-home-hero-art" src="assets/img/logo-ssl.svg" alt="" loading="lazy"></section>
+      ${clinicalData ? '' : `<div class="ssl-connection-notice" role="status"><div><strong>Sin conexión con el consultorio</strong><p>No se pudieron cargar los datos. No se muestran cifras estimadas.</p></div><a href="index.html">Reintentar ↻</a></div>`}
       <section class="ssl-home-overview"><p class="ssl-home-eyebrow">RESUMEN DEL INVENTARIO</p><h2 class="ssl-inventory-heading">Tus insumos de un vistazo</h2>
       <div class="ssl-home-kpis">
         <article class="ssl-home-kpi sky"><span class="ssl-home-kpi-label">Insumos importados</span><strong class="ssl-home-kpi-value">${number.format(seed.inventory?.length || 0)}</strong></article>
@@ -1241,8 +1245,8 @@
   }
 
   function renderLiveDashboard() {
-    if (!clinicalData) return liveUnavailable();
-    const m = clinicalData.metricas;
+    const m = clinicalData?.metricas || {};
+    const metric = value => clinicalData && value != null ? number.format(value) : '—';
     const dayLabel = new Intl.DateTimeFormat('es-MX', {
       timeZone:'America/Mexico_City', weekday:'long',day:'numeric',month:'long'
     }).format(new Date());
@@ -1274,19 +1278,19 @@
           <a href="agenda.html" class="ssl-home-new-appointment">+ Nueva cita</a>
         </div>
         <div class="ssl-home-kpis">
-          ${dashboardKpi('Citas programadas hoy',number.format(m.citas),'sky')}
-          ${dashboardKpi('Pacientes registrados',number.format(m.pacientes),'mint')}
-          ${dashboardKpi('Citas confirmadas',number.format(m.confirmadas),'peach')}
-          ${dashboardKpi('Por atender',number.format(m.tareas),'orchid')}
+          ${dashboardKpi('Citas programadas hoy',metric(m.citas),'sky')}
+          ${dashboardKpi('Pacientes registrados',metric(m.pacientes),'mint')}
+          ${dashboardKpi('Citas confirmadas',metric(m.confirmadas),'peach')}
+          ${dashboardKpi('Por atender',metric(m.tareas),'orchid')}
         </div>
       </section>
       <section class="ssl-home-panels" aria-label="Agenda y accesos rápidos">
         <article class="ssl-home-panel">
           <div class="ssl-home-panel-head"><h2>Próximas citas de hoy</h2><a href="agenda.html">Ver agenda →</a></div>
-          ${liveAppointments(clinicalData.citas)}
+          ${clinicalData ? liveAppointments(clinicalData.citas) : '<div class="live-empty">Agenda no disponible. Vuelve a intentar cuando se restablezca la conexión.</div>'}
         </article>
         <article class="ssl-home-panel ssl-home-shortcuts">
-          <div class="ssl-home-panel-head"><h2>Accesos rápidos</h2><span>Todo en orden ✦</span></div>
+          <div class="ssl-home-panel-head"><h2>Accesos rápidos</h2><span>${clinicalData ? 'Todo en orden ✦' : 'Sin conexión'}</span></div>
           <div class="ssl-home-shortcut-list">
             ${shortcuts.map(([url,symbol,title,description])=>`<a href="${url}" class="ssl-home-shortcut">
               <span class="ssl-home-shortcut-icon" aria-hidden="true">${symbol}</span>
@@ -2878,6 +2882,7 @@
         throw new Error('Este sitio se abre desde GitHub Pages. Para consultar citas y pacientes, primero configura la URL HTTPS de la API Node.js desplegada en Hostinger. GitHub Pages no puede conectarse directamente a MySQL.');
       }
       const response = await fetch(`${clinicApi}/clinica/resumen${date ? `?fecha=${encodeURIComponent(date)}` : ''}`, { headers: { Accept: 'application/json' } });
+      if (response.status === 401) { location.replace('/login.html'); throw new Error('La sesión ha terminado.'); }
       if (!response.ok) {
         const reason=response.status===401||response.status===403
           ? 'La API exige autenticación o no permite el acceso desde esta página.'
