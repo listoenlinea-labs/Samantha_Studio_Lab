@@ -30,11 +30,12 @@ function key(t){return digest(t).toString('hex');}
 function session(req,res){const t=token(req);if(!t)return null;const k=key(t),s=sessions.get(k);if(!s)return null;if(s.expires<=Date.now()){sessions.delete(k);return null;}if(s.remember&&res&&s.expires-Date.now()<REMEMBER-3600000){s.expires=Date.now()+REMEMBER;persist();res.cookie(COOKIE,t,{...options,maxAge:REMEMBER});}return s;}
 // Hostinger puede entregar un Host interno distinto al dominio HTTPS público.
 // Solo se admite este origen explícito; no se confía en X-Forwarded-Host arbitrario.
-const publicOrigin=process.env.SSL_PUBLIC_ORIGIN||'https://consultorio-dentista.listoenlinea.host';
+const canonicalOrigin='https://consultorio-dentista.listoenlinea.host';
+const publicOrigin=String(process.env.SSL_PUBLIC_ORIGIN||canonicalOrigin).trim().replace(/\/$/,'');
 function originAllowed(req,origin){
  try{const u=new URL(origin);if(u.origin!==origin||!['http:','https:'].includes(u.protocol))return false;
   if(production&&u.protocol!=='https:')return false;
-  return u.host===req.get('host')||(production&&u.origin===publicOrigin);
+  return u.host===req.get('host')||(u.origin===canonicalOrigin||u.origin===publicOrigin);
  }catch{return false;}
 }
 function nativeLogin(req){return req.method==='POST'&&(req.originalUrl||req.url||'').split('?')[0]==='/api/auth/login'&&Boolean(req.is('application/x-www-form-urlencoded'));}
@@ -43,15 +44,23 @@ function loginRedirect(req,res,reason='login'){
  return res.redirect(303,'/login.html?error='+encodeURIComponent(reason)+(ref?'&ref='+encodeURIComponent(ref):''));
 }
 function sameOrigin(req){
- const site=req.get('sec-fetch-site');if(site&&site!=='same-origin'&&site!=='none')return false;
- const origin=req.get('origin');if(!origin)return true;
- return originAllowed(req,origin);
+ const site=req.get('sec-fetch-site'),origin=req.get('origin');
+ // Referrer-Policy no-referrer can produce Origin: null on native POSTs.
+ // A browser-controlled same-origin Fetch Metadata value is reliable; a custom
+ // JSON header is also safe for opaque origins because CORS never grants them access.
+ if(origin&&origin!=='null')return originAllowed(req,origin)&&site!=='cross-site';
+ if(site==='cross-site'||site==='same-site')return false;
+ if(origin==='null')return site==='same-origin'||(Boolean(req.is('application/json'))&&req.get('x-ssl-request')==='1');
+ return !site||site==='same-origin'||site==='none';
 }
 function guard(req,res,next){
  if(!production)return next();
  res.set('Cache-Control','private, no-store');
  const safe=['GET','HEAD','OPTIONS'].includes(req.method);
- if(!safe&&!sameOrigin(req))return nativeLogin(req)?loginRedirect(req,res,'origin'):res.status(403).json({ok:false,mensaje:'Origen no permitido.',codigo:'ORIGIN_DENIED',requestId:req.requestId||null});
+ if(!safe&&!sameOrigin(req)){
+  console.warn('[AUTH_ORIGIN_DENIED]',JSON.stringify({requestId:req.requestId||null,origin:req.get('origin')==='null'?'opaque':req.get('origin')?'other':'absent',fetchSite:['same-origin','same-site','cross-site','none'].includes(req.get('sec-fetch-site'))?req.get('sec-fetch-site'):'absent'}));
+  return nativeLogin(req)?loginRedirect(req,res,'origin'):res.status(403).json({ok:false,mensaje:'No se pudo verificar el origen de esta solicitud. Recarga el login desde el portal oficial.',codigo:'ORIGIN_DENIED',requestId:req.requestId||null});
+ }
  if((['GET','HEAD'].includes(req.method)&&publicFiles.has(req.path))||(req.method==='POST'&&req.path==='/api/auth/login'))return next();
  if(session(req,res))return next();
  if(['GET','HEAD'].includes(req.method)&&(req.path==='/'||(!req.path.startsWith('/api')&&req.path.endsWith('.html'))))return res.redirect(303,'/login.html');
