@@ -217,6 +217,12 @@ async function asegurarEsquema(pool) {
         await asegurarColumna(pool, table, column, definition);
     }
 
+    await pool.query(`CREATE TABLE IF NOT EXISTS ssl_profile_photo (
+    id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+    foto MEDIUMBLOB NOT NULL,
+    mime VARCHAR(20) NOT NULL DEFAULT 'image/jpeg',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
     await asegurarCompatibilidadCatalogoAnterior(pool);
 
     for (const statement of clinicalSchemaStatements.filter((item) => typeof item !== 'string')) {
