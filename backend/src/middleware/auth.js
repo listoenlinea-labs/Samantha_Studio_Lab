@@ -48,19 +48,23 @@ function logout(req,res){const t=token(req);if(t){sessions.delete(key(t));persis
 function login(req,res){
  res.set('Cache-Control','private, no-store');
  if(!sameOrigin(req))return res.status(403).json({ok:false,mensaje:'Origen no permitido.'});
- if(!req.is('application/json'))return res.status(415).json({ok:false,mensaje:'Formato no permitido.'});
- const {username:user,password:pass,remember=false}=req.body||{};
- if(typeof user!=='string'||typeof pass!=='string'||user.length>254||pass.length>1024||typeof remember!=='boolean')return res.status(400).json({ok:false,mensaje:'Revisa tus datos de acceso.'});
- if(!username||!password)return res.status(503).json({ok:false,mensaje:'El acceso todavía no está configurado.'});
+ const native=Boolean(req.is('application/x-www-form-urlencoded'));
+ if(!native&&!req.is('application/json'))return res.status(415).json({ok:false,mensaje:'Formato no permitido.'});
+ const {username:user,password:pass}=req.body||{};
+ const remember=native?req.body?.remember==='true':(req.body?.remember??false);
+ const fail=(code,mensaje)=>native?res.redirect(303,'/login.html?error=login'):res.status(code).json({ok:false,mensaje});
+ if(typeof user!=='string'||typeof pass!=='string'||user.length>254||pass.length>1024||typeof remember!=='boolean')return fail(400,'Revisa tus datos de acceso.');
+ if(!username||!password)return fail(503,'El acceso todavía no está configurado.');
  const userOk=equal(user,username),passOk=equal(pass,password);
- if(!userOk||!passOk)return res.status(401).json({ok:false,mensaje:'Usuario o contraseña incorrectos.'});
+ if(!userOk||!passOk)return fail(401,'Usuario o contraseña incorrectos.');
  const now=Date.now();for(const [k,s] of sessions)if(s.expires<=now)sessions.delete(k);
  const old=token(req);if(old)sessions.delete(key(old));
- if(sessions.size>=MAX_SESSIONS)return res.status(503).json({ok:false,mensaje:'No es posible iniciar otra sesión en este momento.'});
+ if(sessions.size>=MAX_SESSIONS)return fail(503,'No es posible iniciar otra sesión en este momento.');
  const t=crypto.randomBytes(32).toString('hex'),duration=remember?REMEMBER:8*HOUR;
  sessions.set(key(t),{expires:now+duration,remember});
  persist();
  res.cookie(COOKIE,t,{...options,...(remember?{maxAge:duration}:{})});
+ if(native)return res.redirect(303,'/index.html');
  res.json({ok:true});
 }
 module.exports={assertConfigured,guard,login,logout,session,sameOrigin};
