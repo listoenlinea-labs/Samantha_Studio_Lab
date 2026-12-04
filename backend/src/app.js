@@ -32,6 +32,7 @@ app.use('/api', (req,res,next)=>{
     next();
 });
 app.use(helmet({
+    referrerPolicy:{policy:'same-origin'},
     // Los medios clínicos llegan mediante fetch autenticado y se muestran en URLs
     // blob: privadas. No permitir iframes/medios externos ni contenido ejecutable.
     contentSecurityPolicy: {
@@ -51,6 +52,9 @@ app.use(cors((req, callback) => {
     const sameOrigin = origin && siteAuth.originAllowed(req,origin);
     callback(null, {
         origin(requestOrigin, done) {
+            // Opaque origins must never receive Access-Control-Allow-Origin: null.
+            // Same-origin requests still reach the authentication guard.
+            if (requestOrigin === 'null') return done(null, false);
             if (!requestOrigin || sameOrigin || allowedOrigins.includes(requestOrigin)) {
                 return done(null, true);
             }
