@@ -223,6 +223,32 @@ async function asegurarEsquema(pool) {
     mime VARCHAR(20) NOT NULL DEFAULT 'image/jpeg',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+    // Migración 007: crear caja si aún no se ha instalado, sin alterar movimientos existentes.
+    await pool.query(`CREATE TABLE IF NOT EXISTS ssl_finance_movements (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ request_key CHAR(36) NOT NULL UNIQUE,
+ kind ENUM('INGRESO','EGRESO') NOT NULL,
+ movement_date DATE NOT NULL,
+ category VARCHAR(100) NOT NULL,
+ concept VARCHAR(250) NOT NULL,
+ amount DECIMAL(12,2) NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ voided_at TIMESTAMP NULL DEFAULT NULL,
+ void_reason VARCHAR(250) NULL,
+ INDEX idx_fin_date (movement_date, voided_at),
+ CHECK (amount > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    await asegurarColumna(pool, 'citas', 'silla', "ENUM('A','B','C') NULL DEFAULT NULL");
+    // Recuperar exclusivamente el formato estructurado que ya escribía el formulario anterior.
+    // No inferir silla a partir del doctor, motivo ni otras notas.
+    await pool.query(`UPDATE citas SET silla=CASE
+        WHEN comentario LIKE CONCAT('Tipo de cita: Camitas',CHAR(10),'Silla: A') OR comentario LIKE CONCAT('Tipo de cita: Camitas',CHAR(10),'Silla: A',CHAR(10),'Complejidad / nota roja: %') THEN 'A'
+        WHEN comentario LIKE CONCAT('Tipo de cita: Atención general',CHAR(10),'Silla: B') OR comentario LIKE CONCAT('Tipo de cita: Atención general',CHAR(10),'Silla: B',CHAR(10),'Complejidad / nota roja: %') THEN 'B'
+        WHEN comentario LIKE CONCAT('Tipo de cita: Atención general',CHAR(10),'Silla: C') OR comentario LIKE CONCAT('Tipo de cita: Atención general',CHAR(10),'Silla: C',CHAR(10),'Complejidad / nota roja: %') THEN 'C'
+        ELSE NULL END
+        WHERE silla IS NULL AND comentario LIKE 'Tipo de cita: %'`);
+    await pool.query("CREATE TABLE IF NOT EXISTS ssl_agenda_lock (id TINYINT UNSIGNED PRIMARY KEY) ENGINE=InnoDB");
+    await pool.query("INSERT IGNORE INTO ssl_agenda_lock (id) VALUES (1)");
     await asegurarCompatibilidadCatalogoAnterior(pool);
 
     for (const statement of clinicalSchemaStatements.filter((item) => typeof item !== 'string')) {

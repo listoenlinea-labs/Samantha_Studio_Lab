@@ -2,6 +2,12 @@ const express = require('express');
 const pool = require('../config/database');
 
 const router = express.Router();
+const blockingStates = ['CANCELADA','NO_ASISTIO'];
+async function lockAgenda(connection){await connection.query('SELECT id FROM ssl_agenda_lock WHERE id=1 FOR UPDATE');}
+async function chairConflict(connection,chair,start,end,id=0){
+ if(!chair)return false;
+ const [rows]=await connection.query("SELECT id_cita FROM citas WHERE silla=? AND id_cita<>? AND inicio_at<? AND COALESCE(fin_at,DATE_ADD(inicio_at,INTERVAL 30 MINUTE))>? AND estado NOT IN ('CANCELADA','NO_ASISTIO') LIMIT 1",[chair,id,end,start]);return rows.length>0;
+}
 
 const appointmentStates = ['PROGRAMADA', 'POR_CONFIRMAR', 'CONFIRMADA', 'EN_SALA', 'FINALIZADA', 'CANCELADA', 'NO_ASISTIO'];
 const validDateTime = (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
@@ -56,6 +62,7 @@ router.post('/citas', async (req, res, next) => {
     try {
         connection = await pool.getConnection();
         await connection.beginTransaction();
+        await lockAgenda(connection);
         const [patients] = await connection.query(
             'SELECT id_paciente FROM pacientes WHERE id_paciente = ? AND activo = 1 LIMIT 1',
             [patientId]
@@ -74,10 +81,11 @@ router.post('/citas', async (req, res, next) => {
             await connection.rollback();
             return res.status(409).json({ ok:false, mensaje:'Este doctor ya tiene una cita en ese horario. Elige otra hora.' });
         }
+        if(await chairConflict(connection,chair,startSql,endText)){await connection.rollback();return res.status(409).json({ok:false,mensaje:'La silla ya tiene una cita en ese horario.'});}
         const [result] = await connection.query(
-            "INSERT INTO citas (id_paciente, inicio_at, fin_at, doctor, motivo, estado, comentario) " +
-            "VALUES (?,?,?,?,?,'PROGRAMADA',?)",
-            [patientId, startSql, endText, professional, reason, comment]
+            "INSERT INTO citas (id_paciente, inicio_at, fin_at, doctor, motivo, estado, comentario, silla) " +
+            "VALUES (?,?,?,?,?,'PROGRAMADA',?,?)",
+            [patientId, startSql, endText, professional, reason, comment, chair]
         );
         await connection.query(
             "INSERT INTO auditoria (entidad,id_entidad,accion,detalle) VALUES ('pacientes',?,'CREAR',?)",
@@ -95,7 +103,7 @@ router.post('/citas', async (req, res, next) => {
 
 router.patch('/citas/:id', async (req, res, next) => {
     const id = Number(req.params.id);
-    const { inicioAt, finAt, doctor, motivo, estado, comentario } = req.body || {};
+    const { inicioAt, finAt, doctor, motivo, estado, comentario, silla } = req.body || {};
     const start = String(inicioAt || '');
     const end = String(finAt || '');
     const professional = String(doctor ?? '').trim();
@@ -105,22 +113,31 @@ router.patch('/citas/:id', async (req, res, next) => {
     if (!Number.isSafeInteger(id) || id < 1 || !validDateTime(start) || !validDateTime(end)
         || Date.parse(`${end}:00Z`) <= Date.parse(`${start}:00Z`)
         || !reason || reason.length > 255 || professional.length > 160 || note.length > 4000
-        || !appointmentStates.includes(status)) {
+        || !appointmentStates.includes(status) || (silla!==undefined&&!['A','B','C'].includes(silla))) {
         return res.status(400).json({ ok: false, mensaje: 'Revisa la fecha, horario y datos de la cita.' });
     }
     let connection;
     try {
         connection = await pool.getConnection();
         await connection.beginTransaction();
-        const [rows] = await connection.query('SELECT id_paciente, estado FROM citas WHERE id_cita = ? FOR UPDATE', [id]);
+        await lockAgenda(connection);
+        const [rows] = await connection.query('SELECT id_paciente, estado, silla FROM citas WHERE id_cita = ? FOR UPDATE', [id]);
         if (!rows.length || rows[0].estado === 'CANCELADA') {
             await connection.rollback();
             return res.status(404).json({ ok: false, mensaje: 'La cita ya no está disponible.' });
         }
+        const chair=silla===undefined?rows[0].silla:silla;
+        const startSql=start.replace('T',' '),endSql=end.replace('T',' ');
+        if(!blockingStates.includes(status)){
+            const [conflicts]=professional?await connection.query("SELECT id_cita FROM citas WHERE doctor=? AND id_cita<>? AND inicio_at<? AND COALESCE(fin_at,DATE_ADD(inicio_at,INTERVAL 30 MINUTE))>? AND estado NOT IN ('CANCELADA','NO_ASISTIO') LIMIT 1",[professional,id,endSql,startSql]):[[]];
+            if(conflicts.length||await chairConflict(connection,chair,startSql,endSql,id)){
+                await connection.rollback();return res.status(409).json({ok:false,mensaje:'El profesional o la silla ya tiene una cita en ese horario.'});
+            }
+        }
         await connection.query(
-            `UPDATE citas SET inicio_at = ?, fin_at = ?, doctor = ?, motivo = ?, estado = ?, comentario = ?
+            `UPDATE citas SET inicio_at = ?, fin_at = ?, doctor = ?, motivo = ?, estado = ?, comentario = ?, silla = ?
              WHERE id_cita = ?`,
-            [start.replace('T', ' '), end.replace('T', ' '), professional || null, reason, status, note || null, id]
+            [startSql, endSql, professional || null, reason, status, note || null, chair, id]
         );
         await connection.query(
             `INSERT INTO auditoria (entidad, id_entidad, accion, detalle) VALUES ('pacientes', ?, 'EDITAR_CITA', ?)`,
@@ -180,14 +197,15 @@ router.get('/citas', async (req, res, next) => {
             `SELECT c.id_cita AS idCita, c.id_paciente AS idPaciente,
                     CONCAT_WS(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS paciente,
                     c.inicio_at AS inicio, c.fin_at AS fin, c.doctor, c.motivo, c.estado,
-                    c.comentario,
+                    c.comentario, c.silla,
                     (p.correo LIKE '%@ejemplo.invalid') AS esFicticio
              FROM citas c INNER JOIN pacientes p ON p.id_paciente = c.id_paciente
              WHERE c.inicio_at >= ? AND c.inicio_at < DATE_ADD(?, INTERVAL 1 DAY)
                AND c.estado NOT IN ('CANCELADA', 'NO_ASISTIO')
-             ORDER BY c.inicio_at LIMIT 500`,
+             ORDER BY c.inicio_at LIMIT 5001`,
             [from, to]
         );
+        if(items.length>5000)return res.status(413).json({ok:false,mensaje:'Hay demasiadas citas en el periodo para calcular disponibilidad con seguridad.'});
         return res.json({ items });
     } catch (error) {
         next(error);
@@ -216,7 +234,7 @@ router.get('/resumen', async (req, res, next) => {
             pool.query(`SELECT c.id_cita AS idCita, c.id_paciente AS idPaciente,
                     CONCAT_WS(' ', p.nombres, p.apellido_paterno, p.apellido_materno) AS paciente,
                     c.inicio_at AS inicio, c.fin_at AS fin, c.doctor, c.motivo, c.estado,
-                    c.comentario, (p.correo LIKE '%@ejemplo.invalid') AS esFicticio
+                    c.comentario, c.silla, (p.correo LIKE '%@ejemplo.invalid') AS esFicticio
                 FROM citas c INNER JOIN pacientes p ON p.id_paciente = c.id_paciente
                 WHERE c.inicio_at >= ? AND c.inicio_at < DATE_ADD(?, INTERVAL 1 DAY)
                 AND c.estado NOT IN ('CANCELADA', 'NO_ASISTIO')
