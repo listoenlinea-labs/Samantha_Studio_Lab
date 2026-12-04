@@ -358,7 +358,9 @@
       tone: item.estado === 'CONFIRMADA' ? 'sage' : 'gold', chair: ['A','B','C'].includes(item.silla)?item.silla:null };
   }
 
+  let agendaLoadSequence=0;
   async function loadAgendaAppointments(date) {
+    const sequence=++agendaLoadSequence;
     const year = date.getFullYear();
     const month = date.getMonth();
     const key = (value) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
@@ -368,6 +370,7 @@
     if (!response.ok) throw new Error('No fue posible consultar las citas de este periodo.');
     const data = await response.json();
     if (!Array.isArray(data.items)) throw new Error('La respuesta de citas no tiene el formato esperado.');
+    if(sequence!==agendaLoadSequence)return agendaRecords;
     agendaRecords = data.items.map(mapAgendaAppointment);
     monthAppointmentEvents = agendaRecords;
     agendaError = '';
@@ -2436,6 +2439,7 @@
         if (request === agendaRequest) {
           loadedAgendaMonth = '';
           agendaError = error.message;
+          agendaRecords=[];monthAppointmentEvents=[];
           document.getElementById('agendaPeriodSubtitle').textContent = agendaError;
           document.getElementById('agendaWeekSummary').textContent = agendaError;
           renderAgendaData();
@@ -2464,7 +2468,7 @@
       const slots = Array.from({ length: 20 }, (_, index) => 8 * 60 + index * 30);
       const minutesToTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-      const summary = `<div class="dc-chair-day-summary"><div><span>${chair.name}</span><strong>${chair.specialty}</strong><small>${chair.rule}</small></div><div><strong>Vista ${currentAgendaView === 'day' ? 'diaria' : currentAgendaView === 'month' ? 'mensual' : 'semanal'}</strong><span>Usa los controles de fecha para cambiar el periodo</span></div></div>`;
+      const summary = `<div class="dc-chair-day-summary"><div><span>${chair.name}</span><strong>${chair.specialty}</strong><small>${chair.rule}</small></div><div><strong>Vista ${currentAgendaView === 'day' ? 'diaria' : currentAgendaView === 'month' ? 'mensual' : 'semanal'}</strong><span>Usa los controles de fecha para cambiar el periodo</span></div></div>${agendaRecords.some(x=>!x.chair)?'<p class="live-empty">Hay citas sin silla asignada en el periodo consultado. Los espacios sin reserva asignada no garantizan disponibilidad.</p>':''}`;
 
       if (currentAgendaView === 'week') {
         const monday = getMonday(agendaDate);
