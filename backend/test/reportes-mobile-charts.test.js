@@ -6,7 +6,7 @@ function charts(){
  const hook="window.addEventListener('ssl:ready',start);start();";
  assert.ok(source.includes(hook));
  const window={};
- vm.runInNewContext(source.replace(hook,'window.charts={monthly,bars,appointmentStates,chairLabels,state};'),{window,Intl,Date,URLSearchParams});
+ vm.runInNewContext(source.replace(hook,'window.charts={monthly,bars,appointmentStates,chairLabels,state,renderKpis};'),{window,Intl,Date,URLSearchParams});
  return window.charts;
 }
 test('un mes sin citas siempre dibuja eje, cero y marcador',()=>{
@@ -36,6 +36,27 @@ test('filtros móviles separados, botón en fila propia e indicadores centrados'
  assert.match(css,/sr-period button\{grid-column:1\/-1;width:100%/);
  assert.match(css,/sr-kpi\{text-align:center;justify-items:center/);
  assert.match(css,/sr-kpi small\{width:100%;text-align:center/);
- assert.match(html,/samantha-reportes\.js\?v=20261204-reports-mobile-chart/);
- assert.match(html,/samantha-reportes\.css\?v=20261204-reports-mobile-chart/);
+ assert.match(html,/samantha-reportes\.js\?v=20261204-reports-desktop-kpis/);
+ assert.match(html,/samantha-reportes\.css\?v=20261204-reports-desktop-kpis/);
+});
+
+test('tarjetas compactas de escritorio conservan los cuatro reportes y su control de descarga',()=>{
+ const {renderKpis}=charts();
+ const html=renderKpis({pacientes:13,citas:0,confirmadas:0,historias:9,tareas:1});
+ const pending=renderKpis();
+ assert.equal((html.match(/data-sr-export=/g)||[]).length,4);
+ assert.deepEqual([...html.matchAll(/data-sr-export="([^"]+)"/g)].map(m=>m[1]),['pacientes','citas','historias','tareas']);
+ assert.equal((html.match(/class="sr-kpi-download-icon"/g)||[]).length,4);
+ assert.equal((html.match(/class="sr-kpi-export-text">Excel ↓/g)||[]).length,4);
+ assert.match(html,/class="sr-kpi-value">0<\/strong>/);
+ assert.match(html,/0 confirmadas/);
+ assert.equal((pending.match(/ disabled aria-label=/g)||[]).length,4);
+ assert.doesNotMatch(pending,/data-sr-export=/);
+ const css=read('assets/css/samantha-reportes.css');
+ assert.match(css,/@media \(min-width:1024px\) and \(hover:hover\) and \(pointer:fine\)/);
+ assert.match(css,/grid-template-columns:30px minmax\(0,1fr\) auto/);
+ assert.match(css,/\.sr-kpi-title\{grid-column:2;grid-row:1/);
+ assert.match(css,/\.sr-kpi-value\{grid-column:3;grid-row:1/);
+ assert.match(css,/\.sr-kpi \.sr-kpi-export\{grid-column:1;grid-row:1/);
+ assert.match(css,/\.sr-kpi-download-icon\{display:none\}/);
 });
