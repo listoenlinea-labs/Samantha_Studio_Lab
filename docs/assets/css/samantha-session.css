@@ -73,3 +73,32 @@ body.samantha-app-page .app-main>.content select:not([multiple]){padding-right:3
 body.samantha-app-page .app-main>.content .table-wrap{max-width:100%;overflow-x:auto}
 body.samantha-app-page .app-main>.content .button:focus-visible{outline:2px solid #8c6eac;outline-offset:2px}
 @media(max-width:760px){body.samantha-app-page .app-main>.content{padding-inline:14px!important}body.samantha-app-page .app-main>.content .card-head h2{line-height:1.25}body.samantha-app-page .app-main>.content .card-head .button{white-space:normal;min-height:42px}body.samantha-app-page .app-main>.content input:not([type=checkbox]):not([type=radio]),body.samantha-app-page .app-main>.content select{font-size:16px}}
+
+/* Shared clinic profile: circular avatar and native accessible modal. */
+.ssl-profile-avatar{box-sizing:border-box;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:2px solid #fff;border-radius:50%;background:#eadcf2;color:#795c91;font:750 13px/1 system-ui,sans-serif;box-shadow:0 0 0 1px #e1d0eb;cursor:pointer;overflow:hidden}
+.ssl-profile-avatar img,.ssl-profile-preview img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+.ssl-profile-avatar:hover,.ssl-profile-avatar:focus-visible{outline:2px solid #9479b0;outline-offset:2px}
+.ssl-profile-avatar.ssl-profile-mobile{display:none}
+.ssl-profile-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:26px;border:1px solid #e9ddeb;border-radius:24px;background:#fff;color:#5b466e;box-shadow:0 24px 80px #39274540}
+.ssl-profile-dialog::backdrop{background:#382b4866;backdrop-filter:blur(3px)}
+.ssl-profile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ssl-profile-head small{color:#9278a7;letter-spacing:2px;font-size:10px;font-weight:800}
+.ssl-profile-head h2{font:400 27px Georgia,serif;color:#614a76;margin:5px 0 0}
+#ssl-profile-close{width:38px;height:38px;border:0;background:#f4edf8;border-radius:12px;font-size:24px;color:#80649b;cursor:pointer}
+.ssl-profile-identity{text-align:center;margin:22px 0 18px}
+.ssl-profile-preview{box-sizing:border-box;width:116px;height:116px;display:grid;place-items:center;margin:0 auto 13px;border:5px solid white;border-radius:50%;background:linear-gradient(145deg,#e9ddf4,#f8e5ee);color:#8669a1;font:400 34px Georgia,serif;box-shadow:0 0 0 1px #e8dced,0 8px 25px #85679922;overflow:hidden}
+.ssl-profile-identity h3{font:400 23px Georgia,serif;color:#614a76;margin:0 0 5px}
+.ssl-profile-identity p,.ssl-profile-hint{color:#83768c;font-size:12px;margin:0}
+.ssl-profile-options,.ssl-profile-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ssl-profile-options button,.ssl-profile-actions button{min-height:44px;padding:10px 15px;border:1px solid #ddcce9;border-radius:12px;background:#f1e8f7;color:#76578f;font:650 13px/1.3 system-ui,sans-serif;cursor:pointer}
+#ssl-profile-remove{background:#fff5f7;color:#9a607a;border-color:#eed9e2}
+#ssl-profile-remove[hidden]{display:none}
+.ssl-profile-hint{text-align:center;margin-top:12px;line-height:1.5}
+#ssl-profile-message{text-align:center;min-height:20px;color:#76578f;font-size:12px;line-height:1.5;margin:12px 0}
+#ssl-profile-message.is-error{color:#a34f60}
+.ssl-profile-actions{border-top:1px solid #eee5f0;padding-top:16px}
+.ssl-profile-actions button{flex:1;background:white}
+#ssl-profile-save{background:#896caa;color:#fff;border-color:#896caa}
+.ssl-profile-dialog button:disabled{opacity:.55;cursor:default}
+.ssl-profile-dialog button:focus-visible{outline:2px solid #9479b0;outline-offset:2px}
+@media(max-width:760px){.ssl-profile-avatar.ssl-profile-mobile{display:grid;width:40px;height:40px}.dc-profile .ssl-profile-desktop{display:none}.ssl-profile-dialog{padding:20px}.ssl-profile-preview{width:100px;height:100px}.ssl-profile-actions button{padding:10px;font-size:12px}}
