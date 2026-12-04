@@ -2,7 +2,6 @@
   'use strict';
 
   if (location.hostname.endsWith('.github.io')) return;
-  const seed = window.SSL_SEED || {};
   const page = document.body.dataset.page || 'dashboard';
   const money = new Intl.NumberFormat('es-MX', {
     style: 'currency',
@@ -137,7 +136,7 @@
     recetas: ['Prescripciones', 'Recetas médicas PDF'],
   };
 
-  let demoAppointments = [];
+  let selectedDayAppointments = [];
   let agendaRecords = [];
 
   const dentalChairs = [{
@@ -280,12 +279,12 @@
     return `<section class="hero"><div class="hero-copy"><p class="eyebrow">${kicker}</p><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="hero-actions">${actions}</div>` : ''}${mark ? `<img class="hero-mark" src="${mark}" alt="">` : ''}</section>`;
   }
 
-  function appointmentRows(items = demoAppointments, clinical = false) {
+  function appointmentRows(items = selectedDayAppointments, clinical = false) {
     return `<div class="agenda-day">${items.map((a) => `<article class="appointment ${a.kind}"><div class="appointment-time"><strong>${esc(a.time)}</strong><span>${a.minutes} min</span></div><div class="appointment-copy"><strong>${esc(a.patient)}</strong><span>${esc(a.treatment)} · ${esc(a.doctor)}</span>${a.chair ? `<span class="appointment-chair chair-${a.chair.toLowerCase()}">Silla ${a.chair}${a.chair === 'A' ? ' · Camitas' : ' · General'}</span>` : ''}${a.note ? `<span class="negative">● ${esc(a.note)}</span>` : ''}</div><div class="appointment-actions">${status(a.state, a.state === 'Confirmada' ? 'success' : 'warning')}${a.idCita ? `<button class="button soft" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(a.idCita)}">Ver cita</button>` : a.idPaciente ? `<a class="button soft" href="historial-paciente.html?id=${Number(a.idPaciente)}">Ver expediente</a>` : clinical ? button('Registrar', 'soft', `data-modal="procedure" data-patient="${esc(a.patient)}"`) : button('WhatsApp', 'soft', 'data-toast="Recordatorio preparado; requiere conectar WhatsApp Business API."')}</div></article>`).join('')}</div>`;
   }
 
   function chairAvailabilityBoard() {
-    if (!demoAppointments.some((appointment) => appointment.chair)) {
+    if (!selectedDayAppointments.some((appointment) => appointment.chair)) {
       return '<div class="card live-empty">La base de datos aún no registra la silla asignada a cada cita. Consulta las vistas Día, Semana y Mes para ver las citas existentes.</div>';
     }
     return `<section class="dc-chair-section" aria-labelledby="chairAvailabilityTitle">
@@ -295,7 +294,7 @@
       </div>
       <div class="dc-chair-grid">
         ${dentalChairs.map((chair) => {
-      const appointments = demoAppointments.filter((appointment) => appointment.chair === chair.id);
+      const appointments = selectedDayAppointments.filter((appointment) => appointment.chair === chair.id);
       const availableSlots = Math.max(0, 6 - appointments.length);
       const usage = Math.round((appointments.length / 6) * 100);
       return `<article class="dc-chair-card ${chair.tone}">
@@ -329,34 +328,6 @@
         <div id="chairScheduleTimeline" class="dc-chair-timeline" aria-live="polite"></div>
       </section>
     </section>`;
-  }
-
-  function renderDashboard() {
-    const monthlyTarget = seed.goals?.monthlyIncomeTarget || 95000;
-    shell(
-      hero('Vista integral · Septiembre', 'La clínica, sin perder ningún detalle.', 'Agenda, expediente, cobro, materiales y seguimiento conectados alrededor de cada paciente.', `${button('Registrar paciente', 'secondary', 'data-modal="patient"')}`, 'assets/img/logo-ssl.svg') +
-      `<section class="grid kpis">
-        ${kpi('Pacientes del último mes', number.format(seed.meta?.patientsLastMonth || 128), '<span class="positive">Datos ficticios</span>', 'var(--lilac-200)')}
-        ${kpi('Citas de hoy', '8', '6 confirmadas · 2 pendientes', 'var(--peach-200)')}
-        ${kpi('Meta mensual', money.format(monthlyTarget), 'Objetivo del Excel anual', 'var(--gold-400)')}
-        ${kpi('Inventario por atender', '12', '<span class="negative">4 compras críticas</span>', 'var(--sage-500)')}
-      </section>
-      <section class="grid layout">
-        <article class="card"><div class="card-head"><div><h2>Agenda de hoy</h2><p>Ordenada por horario, duración y complejidad.</p></div><a class="button soft" href="agenda.html">Abrir agenda</a></div>${appointmentRows(demoAppointments.slice(0, 4))}</article>
-        <aside class="grid">
-          <article class="card"><div class="card-head"><div><h2>Meta de ingresos</h2><p>Seguimiento contra las metas 2026.</p></div>${status('En curso', 'info')}</div>
-            <div class="metric-row"><div class="metric-label"><span>Ingreso estimado</span><strong>$68,000 / $95,000</strong></div><div class="progress"><span style="width:72%"></span></div></div>
-            <div class="metric-row"><div class="metric-label"><span>Gasto en materiales</span><strong>18% / máx. 25%</strong></div><div class="progress"><span style="width:72%;background:linear-gradient(90deg,var(--gold-400),var(--peach-500))"></span></div></div>
-            <a class="button secondary" href="reportes.html">Ver reporte anual</a>
-          </article>
-          <article class="card"><div class="card-head"><div><h2>Acciones prioritarias</h2><p>Lo que requiere atención.</p></div></div><div class="list">
-            <a class="list-item" href="inventario.html"><span class="list-icon">▦</span><span class="list-copy"><strong>4 insumos en compra</strong><span>Inventario por debajo del mínimo</span></span>${status('Hoy', 'danger')}</a>
-            <a class="list-item" href="finanzas.html"><span class="list-icon">$</span><span class="list-copy"><strong>3 pagos vencidos</strong><span>Cuentas por cobrar</span></span>${status('CxC', 'warning')}</a>
-            <a class="list-item" href="seguimientos.html"><span class="list-icon">✉</span><span class="list-copy"><strong>8 mensajes programados</strong><span>Citas e indicaciones</span></span>${status('Automático', 'success')}</a>
-          </div></article>
-        </aside>
-      </section>`
-    );
   }
 
   function mexicoDateTime(value) {
@@ -620,7 +591,7 @@
 </div></div><div class="dc-calendar-body">
         ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'].map((time) => `<div class="dc-hour"><span>${time}</span></div>`).join('')}
       </div></article><aside class="dc-agenda-rail"><article class="card"><div class="card-head"><div><h2>Agenda real</h2><p>Citas almacenadas en MySQL</p></div></div><div id="agendaWeekSummary" class="dc-legend"></div></article></aside></section></section>
-      <section class="dc-agenda-view dc-day-view" data-agenda-view="day" hidden><article class="card"><div class="card-head"><div><h2 id="agendaDayTitle">Agenda diaria</h2><p>Citas ordenadas por hora.</p></div></div>${appointmentRows(demoAppointments)}</article><aside class="dc-day-summary"><article class="card"><h2>Resumen del día</h2><div id="agendaDaySummary" class="dc-legend"></div></article></aside></section>
+      <section class="dc-agenda-view dc-day-view" data-agenda-view="day" hidden><article class="card"><div class="card-head"><div><h2 id="agendaDayTitle">Agenda diaria</h2><p>Citas ordenadas por hora.</p></div></div>${appointmentRows(selectedDayAppointments)}</article><aside class="dc-day-summary"><article class="card"><h2>Resumen del día</h2><div id="agendaDaySummary" class="dc-legend"></div></article></aside></section>
       <section class="dc-agenda-view dc-month-view card" data-agenda-view="month" hidden><div class="dc-month-context"><strong id="agendaMonthHeading">Septiembre 2026</strong><span>Usa ‹ y › para consultar y agendar meses futuros.</span></div><div class="dc-month-head">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day) => `<span>${day}</span>`).join('')}</div><div class="dc-month-grid" id="agendaMonthGrid"></div></section>
       </div>
       ${chairModeView()}
@@ -1030,56 +1001,7 @@
   }
 
   function renderPatients() {
-    shell(
-      hero('Expediente clínico único', 'Pacientes, tutores y familias conectados.', 'Foto de perfil, responsable, hermanos, historial, odontograma, pagos y estudios en un solo expediente.', `${button('＋ Nuevo paciente', 'primary', 'data-modal="patient"')}${button('Importar expediente', 'secondary', 'data-toast="La importación segura se habilitará al conectar la base de datos."')}`) +
-      `<section class="grid layout"><aside class="card"><div class="card-head"><div><h2>Directorio</h2><p>Datos demostrativos; el repositorio no contiene pacientes reales.</p></div></div><div class="toolbar"><input class="input search" id="patientSearch" placeholder="Nombre, tutor o teléfono"></div><div class="list" id="patientList">
-        <button class="list-item active" style="width:100%;text-align:left"><span class="avatar">PA</span><span class="list-copy"><strong>Paciente demo A</strong><span>Familia Rivera · 8 años</span></span>${status('Activo', 'success')}</button>
-        <button class="list-item" style="width:100%;text-align:left"><span class="avatar">PB</span><span class="list-copy"><strong>Paciente demo B</strong><span>Familia Rivera · 11 años</span></span></button>
-        <button class="list-item" style="width:100%;text-align:left"><span class="avatar">PC</span><span class="list-copy"><strong>Paciente demo C</strong><span>Familia Rivera · 5 años</span></span></button>
-        <button class="list-item" style="width:100%;text-align:left"><span class="avatar">PD</span><span class="list-copy"><strong>Paciente demo D</strong><span>Tutor individual · 13 años</span></span></button>
-      </div></aside>
-      <article class="card"><header class="patient-header"><div class="patient-photo">PA</div><div><h2>Paciente demo A</h2><p>Expediente SSL-DEM-001 · 8 años · Tutor: Familia Rivera</p><div class="patient-meta">${status('Sin alergias', 'success')}${status('Hermano de PB y PC', 'info')}${status('Saldo $0', 'success')}</div></div></header>
-        <div class="tabs"><button class="tab active" data-tab="summary">Resumen</button><button class="tab" data-tab="history">Historial</button><button class="tab" data-tab="odontogram">Odontograma</button><button class="tab" data-tab="rx">Rayos X</button><button class="tab" data-tab="documents">Documentos</button></div>
-        <div class="tab-panel active" data-panel="summary"><div class="grid two"><div><div class="card-head"><div><h3>Próxima cita</h3><p>Viernes 18 · 10:00</p></div></div><div class="callout"><strong>Procedimiento clínico demo</strong><br>Duración estimada 90 min · nota de manejo especial.</div></div><div><div class="card-head"><div><h3>Familia / tutor</h3><p>Un contacto, tres pacientes vinculados.</p></div></div><div class="list"><div class="list-item"><span class="avatar">FD</span><span class="list-copy"><strong>Familia demo</strong><span>Responsable de PA, PB y PC</span></span></div></div></div></div></div>
-        <div class="tab-panel" data-panel="history"><div class="timeline"><div class="timeline-item"><strong>17 sep 2026 · Procedimiento demo</strong><p>Procedimiento finalizado. Indicaciones preventivas enviadas por WhatsApp.</p></div><div class="timeline-item"><strong>02 sep 2026 · Valoración inicial</strong><p>Valoración, odontograma y estudio vinculados al expediente.</p></div></div></div>
-        <div class="tab-panel" data-panel="odontogram">
-  <div class="callout">
-    <strong>Odontograma interactivo:</strong>
-    selecciona un diente para consultar o registrar su diagnóstico,
-    superficies y plan de tratamiento.
-  </div>
-
-  ${teeth()}
-
-  <div id="toothDetail" class="callout">
-    Selecciona un diente para registrar diagnóstico, superficie y plan.
-  </div>
-</div>
-        <div class="tab-panel" data-panel="rx"><div class="list"><a class="list-item" href="radiografias.html"><span class="list-icon">RX</span><span class="list-copy"><strong>Panorámica · 02 sep 2026</strong><span>Vinculada a primera consulta</span></span>${status('Disponible', 'success')}</a></div></div>
-        <div class="tab-panel" data-panel="documents"><div class="list"><div class="list-item"><span class="list-icon">PDF</span><span class="list-copy"><strong>Consentimiento informado</strong><span>Firmado · 02 sep 2026</span></span></div><div class="list-item"><span class="list-icon">PDF</span><span class="list-copy"><strong>Política de cancelaciones</strong><span>Aceptada por el tutor</span></span></div></div></div>
-      </article></section>`
-    );
-  }
-
-  function renderOperation() {
-    shell(
-      hero('Vista de asistentes', 'Los pacientes del día, listos en orden.', 'Sin buscar en toda la base: abre la cita, registra el procedimiento, materiales, odontograma e indicaciones.', `${button('Registrar procedimiento', 'primary', 'data-modal="procedure"')}${button('Ver sólo pendientes', 'secondary', 'data-toast="Filtro de pendientes aplicado en la siguiente conexión de datos."')}`) +
-      `<section class="grid layout"><article class="card"><div class="card-head"><div><h2>Pacientes de hoy</h2><p>Ordenados por horario · filtra por nombre, fecha o estado.</p></div>${status('6 por atender', 'info')}</div><div class="toolbar"><input class="input search" placeholder="Buscar paciente"><input class="input" type="date" value="2026-09-17" style="width:auto"></div>${appointmentRows(demoAppointments, true)}</article>
-      <aside class="grid"><article class="card"><div class="card-head"><div><h2>Flujo de captura</h2><p>Información clínica con trazabilidad.</p></div></div><div class="list"><div class="list-item"><span class="list-icon">1</span><span class="list-copy"><strong>Abrir cita</strong><span>Identidad, alertas y motivo</span></span></div><div class="list-item"><span class="list-icon">2</span><span class="list-copy"><strong>Procedimiento</strong><span>Diente, diagnóstico y materiales</span></span></div><div class="list-item"><span class="list-icon">3</span><span class="list-copy"><strong>Indicaciones</strong><span>Receta y recordatorios</span></span></div><div class="list-item"><span class="list-icon">4</span><span class="list-copy"><strong>Cerrar atención</strong><span>Firma, cobro y próxima cita</span></span></div></div></article><div class="callout warning"><strong>Permisos:</strong> recepción registra datos básicos y el procedimiento seleccionado; asistentes agregan detalle clínico. Sólo el administrador ve importes globales.</div></aside></section>`
-    );
-  }
-
-  function matchPrice(name) {
-    const normalized = String(name).toLowerCase();
-    const aliases = {
-      'profilaxis': 'profilaxis / limpieza',
-      'consulta': 'consulta general',
-      'agenda primera vez': '1ra. consulta',
-      'urgencia': 'cita de emergencia',
-      'cementación aparato': 'cementar aparato'
-    };
-    const target = aliases[normalized] || normalized;
-    return seed.priceList?.find((item) => String(item.name).toLowerCase() === target)?.price || null;
+    shell('<section class="card" role="status"><h2>Directorio de pacientes</h2><p>Preparando el directorio…</p></section>');
   }
 
   function renderTreatments() {
@@ -1099,130 +1021,33 @@
     );
   }
 
-  function renderFollowups() {
-    shell(
-      hero('Mensajería clínica', 'Recordatorios que cuidan la cita y el tratamiento.', 'Programa confirmaciones, medicamentos, curaciones e indicaciones según la fecha y el procedimiento.', `${button('＋ Nuevo seguimiento', 'primary', 'data-toast="Seguimiento creado en modo borrador."')}${button('Plantillas', 'secondary', 'data-toast="Catálogo de plantillas abierto en el siguiente sprint de integración."')}`) +
-      `<section class="grid kpis">${kpi('Programados hoy', '8', 'Citas e indicaciones', 'var(--lilac-200)')}${kpi('Confirmaciones', '6', '75% de respuesta', 'var(--sage-500)')}${kpi('Sin respuesta', '2', '<span class="negative">Requieren llamada</span>', 'var(--peach-200)')}${kpi('Tratamientos activos', '14', 'Con recordatorio clínico', 'var(--gold-400)')}</section>
-      <section class="grid layout"><article class="card"><div class="card-head"><div><h2>Cola de mensajes</h2><p>WhatsApp Business · consentimiento y bitácora obligatorios.</p></div>${status('API pendiente', 'warning')}</div><div class="list"><div class="list-item"><span class="list-icon">09</span><span class="list-copy"><strong>Paciente demo A · Medicamento</strong><span>“Recuerda seguir la indicación de tu profesional…”</span></span><div class="list-end"><strong>09:00</strong><span>día 2 de 5</span></div></div><div class="list-item"><span class="list-icon">12</span><span class="list-copy"><strong>Paciente demo C · Confirmación</strong><span>Cita mañana a las 11:45 · Revisión demo</span></span><div class="list-end"><strong>12:00</strong><span>18 h antes</span></div></div><div class="list-item"><span class="list-icon">18</span><span class="list-copy"><strong>Paciente demo D · Cuidados</strong><span>Indicaciones posteriores al procedimiento</span></span><div class="list-end"><strong>18:00</strong><span>día 1 de 3</span></div></div></div></article>
-      <aside class="grid"><article class="card"><div class="card-head"><div><h2>Automatizaciones base</h2><p>Configurables por tratamiento.</p></div></div><div class="list"><div class="list-item"><span class="list-icon">36</span><span class="list-copy"><strong>Recordatorio de cita</strong><span>Ejemplo: 36 horas antes</span></span>${status('Activa', 'success')}</div><div class="list-item"><span class="list-icon">18</span><span class="list-copy"><strong>Solicitar confirmación</strong><span>Ejemplo: 18 horas antes</span></span>${status('Activa', 'success')}</div><div class="list-item"><span class="list-icon">Rx</span><span class="list-copy"><strong>Indicaciones clínicas</strong><span>Frecuencia según procedimiento</span></span>${status('Por regla', 'info')}</div></div></article><div class="callout warning"><strong>Importante:</strong> la interfaz no envía mensajes todavía. Se necesita una cuenta aprobada de WhatsApp Business, plantillas autorizadas, consentimiento y backend con reintentos/auditoría.</div></aside></section>`
-    );
-  }
-
-  function inventoryTone(item) {
-    const text = String(item.sourceStatus || '').toLowerCase();
-    if (text.includes('comprar')) return ['Comprar', 'danger'];
-    if (text.includes('bajo')) return ['Bajo', 'warning'];
-    if (typeof item.current === 'number' && typeof item.minimum === 'number' && item.current <= item.minimum) return [item.current === 0 ? 'Comprar' : 'Bajo', item.current === 0 ? 'danger' : 'warning'];
-    if (typeof item.current !== 'number') return ['Revisar unidad', 'info'];
-    return ['OK', 'success'];
+  function moduleNotice({ section, title, description, heading, detail, link, label }) {
+    const action = link ? `<a class="button secondary" href="${link}">${label}</a>` : '';
+    shell(`<section class="ssl-home-hero" aria-label="${section}"><div class="ssl-home-hero-copy">
+      <p class="ssl-home-eyebrow">${section}</p><h1>${title}</h1><p>${description}</p>
+      </div><div class="ssl-home-bubbles" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img class="ssl-home-hero-art" src="assets/img/logo-ssl.svg" alt="" loading="lazy"></section>
+      <section class="card ssl-module-state"><div><h2>${heading}</h2><p>${detail}</p></div>${action}</section>`);
   }
 
   function renderInventory() {
-    const rows = (seed.inventory || []).map((item) => {
-      const [label, tone] = inventoryTone(item);
-      return `<tr data-search-row data-tone="${tone}"><td><span class="table-title">${esc(item.product)}</span><span class="table-sub">${esc(item.category || 'Sin categoría')}</span></td><td>${esc(item.current ?? '—')} <span class="table-sub">${esc(item.unit || '')}</span></td><td>${esc(item.minimum ?? '—')}</td><td>${esc(item.optimal ?? '—')}</td><td>${esc(item.supplier || 'Por definir')}</td><td>${item.approximateCost ? money.format(item.approximateCost) : '—'}</td><td>${status(label, tone)}</td><td><button class="button soft" data-toast="Consumo registrado en borrador; el backend descontará por tratamiento.">Registrar uso</button></td></tr>`;
-    }).join('');
-    const counts = (seed.inventory || []).reduce((acc, item) => {
-      acc[inventoryTone(item)[1]] = (acc[inventoryTone(item)[1]] || 0) + 1;
-      return acc;
-    }, {});
-    shell(
-      `<div class="ssl-inventory-home">
-      <section class="ssl-home-hero" aria-label="Resumen del inventario"><div class="ssl-home-hero-copy">
-        <p class="ssl-home-eyebrow">CONTROL DE INSUMOS</p>
-        <h1>Todo listo para cada <em>sonrisa.</em></h1>
-        <p>Materiales, existencias y reposición organizados en un solo lugar.</p>
-        <div class="ssl-inventory-actions">${button('Registrar conteo semanal', 'primary', 'data-toast="Conteo semanal guardado localmente en modo demostración."')}${button('Generar orden de compra', 'secondary', 'data-toast="Orden preparada con insumos críticos y bajos."')}</div>
-      </div><div class="ssl-home-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><img class="ssl-home-hero-art" src="assets/img/logo-ssl.svg" alt="" loading="lazy"></section>
-      ${clinicalData ? '' : `<div class="ssl-connection-notice" role="status"><div><strong>Sin conexión con el consultorio</strong><p>No se pudieron cargar los datos. No se muestran cifras estimadas.</p></div><a href="index.html">Reintentar ↻</a></div>`}
-      <section class="ssl-home-overview"><p class="ssl-home-eyebrow">RESUMEN DEL INVENTARIO</p><h2 class="ssl-inventory-heading">Tus insumos de un vistazo</h2>
-      <div class="ssl-home-kpis">
-        <article class="ssl-home-kpi sky"><span class="ssl-home-kpi-label">Insumos importados</span><strong class="ssl-home-kpi-value">${number.format(seed.inventory?.length || 0)}</strong></article>
-        <article class="ssl-home-kpi mint"><span class="ssl-home-kpi-label">Compra inmediata</span><strong class="ssl-home-kpi-value">${number.format(counts.danger || 0)}</strong></article>
-        <article class="ssl-home-kpi peach"><span class="ssl-home-kpi-label">Nivel bajo</span><strong class="ssl-home-kpi-value">${number.format(counts.warning || 0)}</strong></article>
-        <article class="ssl-home-kpi orchid"><span class="ssl-home-kpi-label">Unidad por validar</span><strong class="ssl-home-kpi-value">${number.format(counts.info || 0)}</strong></article>
-      </div></section></div>
-      <div class="callout" style="margin-bottom:16px"><strong>Automatización propuesta:</strong> al cerrar un procedimiento, el sistema descuenta la receta de materiales (por pieza, cartucho, caja, frasco o fracción). El conteo físico semanal corrige diferencias. Si el remanente llega al mínimo configurado o al 25% del óptimo, genera alerta y borrador de compra.</div>
-      <article class="card"><div class="card-head"><div><h2>Inventario maestro</h2><p>Importado de la pestaña “Inventario”; los valores ambiguos se conservan para revisión humana.</p></div></div><div class="toolbar"><input class="input search" id="inventorySearch" placeholder="Producto, categoría o proveedor"><select class="select" id="inventoryFilter" style="width:auto"><option value="">Todos los estados</option><option value="danger">Comprar</option><option value="warning">Bajo</option><option value="info">Revisar unidad</option><option value="success">OK</option></select></div><div class="table-wrap" style="max-height:680px"><table><thead><tr><th>Producto</th><th>Actual</th><th>Mínimo</th><th>Óptimo</th><th>Proveedor</th><th>Costo</th><th>Estado</th><th></th></tr></thead><tbody id="inventoryTable">${rows}</tbody></table></div></article>`
-    );
-  }
-
-  function renderFinance() {
-    shell(
-      hero('Sólo administrador', 'Cobros, gastos y compromisos visibles a tiempo.', 'Cuentas por cobrar, calendario de pagos, comisiones, laboratorio, nómina y ventas en una sola lectura.', `${button('Registrar ingreso', 'primary', 'data-toast="Ingreso preparado con los campos del Registro Diario."')}${button('Exportar cierre', 'secondary', 'data-toast="El cierre se exportará cuando exista una base de datos conectada."')}`) +
-      `<section class="grid kpis">${kpi('Ingresos del mes', '$72,000', '72% de meta demo', 'var(--lilac-200)')}${kpi('Por cobrar', '$14,500', '<span class="negative">$2,400 vencidos</span>', 'var(--peach-200)')}${kpi('Gastos', '$26,000', 'Datos ficticios', 'var(--gold-400)')}${kpi('Utilidad estimada', '$46,000', '<span class="positive">Escenario demostrativo</span>', 'var(--sage-500)')}</section>
-      <div class="tabs"><button class="tab active" data-tab="cxc">Cuentas por cobrar</button><button class="tab" data-tab="payments">Calendario de pagos</button><button class="tab" data-tab="lab">Laboratorio externo</button><button class="tab" data-tab="payroll">Nómina y especialistas</button><button class="tab" data-tab="sales">Ventas</button></div>
-      <div class="tab-panel active" data-panel="cxc"><article class="card"><div class="card-head"><div><h2>Planes de pago</h2><p>Paciente, tutor, tratamiento, total, anticipo, saldo, próxima fecha y estado.</p></div>${button('Nuevo plan', 'soft', 'data-toast="Nuevo plan de pago en borrador."')}</div><div class="table-wrap"><table><thead><tr><th>Paciente</th><th>Tratamiento</th><th>Total</th><th>Pagado</th><th>Saldo</th><th>Próximo pago</th><th>Estado</th></tr></thead><tbody><tr><td>Paciente demo B<span class="table-sub">Tutor demo</span></td><td>Plan demo A</td><td>$8,400</td><td>$4,200</td><td>$4,200</td><td>12 sep 2026</td><td>${status('Vencido', 'danger')}</td></tr><tr><td>Paciente demo E</td><td>Plan demo B</td><td>$13,600</td><td>$8,000</td><td>$5,600</td><td>19 sep 2026</td><td>${status('Esta semana', 'warning')}</td></tr><tr><td>Paciente demo F</td><td>Plan demo C</td><td>$7,200</td><td>$6,400</td><td>$800</td><td>30 sep 2026</td><td>${status('Al corriente', 'success')}</td></tr></tbody></table></div></article></div>
-      <div class="tab-panel" data-panel="payments"><article class="card"><div class="card-head"><div><h2>Calendario de pagos</h2><p>Fechas, importes y seguimiento por plan.</p></div></div><div class="callout">Los abonos actualizan automáticamente el acumulado pagado, saldo restante y estado del plan.</div></article></div>
-      <div class="tab-panel" data-panel="lab"><article class="card"><div class="card-head"><div><h2>Laboratorio externo</h2><p>Remisión, trabajo, anticipos, saldos y entrega esperada.</p></div></div><div class="table-wrap"><table><thead><tr><th>Remisión</th><th>Paciente</th><th>Aparato / trabajo</th><th>Costo lab</th><th>Saldo lab</th><th>Entrega</th><th>Estado</th></tr></thead><tbody><tr><td>REM-DEM-01</td><td>Paciente demo C</td><td>Trabajo de laboratorio demo</td><td>$1,200</td><td>$600</td><td>22 sep 2026</td><td>${status('En proceso', 'info')}</td></tr></tbody></table></div></article></div>
-      <div class="tab-panel" data-panel="payroll"><section class="grid two"><article class="card"><div class="card-head"><div><h2>Nómina semanal</h2><p>Categoría, cinco semanas, total pagado y notas.</p></div></div><div class="callout">Recepción/caja y asistente dental conservan captura semanal y consolidado mensual.</div></article><article class="card"><div class="card-head"><div><h2>Liquidación de especialistas</h2><p>Porcentajes de clínica/doctora, material y frecuencia de pago.</p></div></div><div class="callout">Los porcentajes deben versionarse por especialista para no cambiar liquidaciones históricas.</div></article></section></div>
-      <div class="tab-panel" data-panel="sales"><article class="card"><div class="card-head"><div><h2>Venta de productos</h2><p>${seed.saleProducts?.length || 0} productos importados del catálogo.</p></div></div><div class="list">${(seed.saleProducts || []).slice(0, 8).map((p) => `<div class="list-item"><span class="list-icon">＋</span><span class="list-copy"><strong>${esc(p)}</strong><span>Precio y existencia por configurar</span></span></div>`).join('')}</div></article></div>`
-    );
+    moduleNotice({ section: 'CONTROL DE INSUMOS', title: 'Inventario del consultorio',
+      description: 'Materiales, existencias y reposición.',
+      heading: 'Inventario aún sin conectar', detail: 'El catálogo de insumos todavía no está habilitado. No se muestran cantidades, costos ni alertas estimadas.' });
   }
 
   function renderRx() {
-    shell(
-      hero('Samantha Studio RX', 'Estudios enlazados al expediente correcto.', 'El archivo radiográfico aparece sólo en procedimientos que lo requieren, con fecha, tipo, técnico y solicitante.', `${button('Subir estudio', 'primary', 'data-toast="Carga DICOM preparada; requiere almacenamiento clínico seguro."')}${button('Abrir paciente', 'secondary', 'data-toast="Expediente de Paciente demo A abierto."')}`, 'assets/img/logo-ssrx.svg') +
-      `<section class="grid layout"><article class="card"><div class="card-head"><div><h2>Visor clínico demostrativo</h2><p>Panorámica · Paciente demo A · 02 sep 2026</p></div>${status('Vinculada', 'success')}</div><div class="rx-viewer"><span class="rx-label">VISTA DEMOSTRATIVA · NO ES UNA RADIOGRAFÍA REAL</span><div class="rx-skull" id="rxSkull"></div><div class="rx-controls"><button data-rx="left" title="Girar izquierda">↶</button><button data-rx="right" title="Girar derecha">↷</button><button data-rx="reset" title="Restablecer">⌂</button></div></div></article>
-      <aside class="grid"><article class="card"><div class="card-head"><div><h2>Metadatos</h2><p>Registro proveniente de Samantha RX.</p></div></div><div class="list"><div class="list-item"><span class="list-copy"><strong>Tipo</strong><span>Panorámica</span></span></div><div class="list-item"><span class="list-copy"><strong>Procedimiento relacionado</strong><span>Primera consulta / diagnóstico</span></span></div><div class="list-item"><span class="list-copy"><strong>Archivo</strong><span>DICOM + miniatura segura</span></span></div></div></article><div class="callout warning"><strong>3D real:</strong> requiere archivos DICOM/CBCT compatibles y un visor médico (p. ej. OHIF/Cornerstone), además de almacenamiento cifrado. Esta maqueta sólo valida el flujo y los controles.</div></aside></section>
-      <article class="card" style="margin-top:16px"><div class="card-head"><div><h2>Registro de estudios</h2><p>Fecha, tipo, solicitante, técnico, importe, forma de pago, origen y comisión bancaria.</p></div></div><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Paciente</th><th>Tipo</th><th>Solicita</th><th>Técnico</th><th>Importe</th><th>Estado</th></tr></thead><tbody><tr><td>02 sep 2026</td><td>Paciente demo A</td><td>Panorámica</td><td>Odontopediatría</td><td>Técnico RX</td><td>$200</td><td>${status('Disponible', 'success')}</td></tr></tbody></table></div></article>`
-    );
-  }
-
-  function renderReports() {
-    const months = ['Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    const values = [52, 63, 58, 71, 75, 82, 73, 0, 0, 0];
-    const sourceFileCards = Object.entries(
-      seed.sourceSheets || {}
-    ).map(([key, sheets]) => {
-      return `
-    <div class="callout source-file-card">
-      <strong>${esc(key)}</strong>
-
-      <span>
-        ${sheets.map((sheet) => esc(sheet)).join(' · ')}
-      </span>
-    </div>
-  `;
-    }).join('');
-    shell(
-      hero('Dashboard Anual · Datos ficticios', 'Del dato diario a la decisión anual.', 'El vaciado mensual alimenta ingresos, gastos, utilidad, pacientes, ticket, crecimiento, proyección y punto de equilibrio.', `${button('Imprimir reporte', 'primary', 'onclick="window.print()"')}${button('Exportar Excel', 'secondary', 'data-toast="La exportación conservará la estructura homologada."')}`) +
-      `<section class="grid kpis">${kpi('Ingreso mínimo mensual', money.format(seed.goals?.monthlyIncomeMinimum || 70000), 'Meta demo', 'var(--lilac-200)')}${kpi('Ingreso objetivo', money.format(seed.goals?.monthlyIncomeTarget || 95000), 'Meta demo', 'var(--peach-200)')}${kpi('Ticket objetivo', money.format(seed.goals?.ticketTarget || 700), 'Dato ficticio', 'var(--gold-400)')}${kpi('Utilidad neta mínima', money.format(seed.goals?.monthlyNetProfitMinimum || 35000), 'Dato ficticio', 'var(--sage-500)')}</section>
-      <section class="grid layout"><article class="card"><div class="card-head"><div><h2>Avance mensual contra meta</h2><p>Marzo–diciembre, como en el archivo anual.</p></div>${status('73% septiembre', 'info')}</div><div class="bars">${months.map((m, i) => `<div class="bar-wrap"><div class="bar" style="height:${values[i]}%${values[i] === 0 ? ';opacity:.16' : ''}"></div><span>${m}</span></div>`).join('')}</div></article>
-      <aside class="card"><div class="card-head"><div><h2>Parámetros personales</h2><p>Único conjunto editable en la pestaña Metas.</p></div></div><div class="metric-row"><div class="metric-label"><span>Pacientes por día</span><strong>6 mínimo · 10 objetivo</strong></div><div class="progress"><span style="width:70%"></span></div></div><div class="metric-row"><div class="metric-label"><span>Materiales / ingresos</span><strong>15–20%</strong></div><div class="progress"><span style="width:85%;background:var(--gold-400)"></span></div></div><div class="callout"><strong>Regla:</strong> las metas cambian a futuro; los resultados históricos conservan la meta vigente de su periodo.</div></aside></section>
-      <article class="card reports-source-map">
-        <div class="card-head">
-          <div>
-            <h2>Mapa de archivos homologado</h2>
-
-            <p>
-              Las pestañas se conservan como entidades o reportes equivalentes.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid three source-files-grid">
-          ${sourceFileCards}
-        </div>
-      </article>`
-    );
+    moduleNotice({ section: 'ESTUDIOS CLÍNICOS', title: 'Radiografías y estudios',
+      description: 'Consulta los archivos clínicos desde el expediente correspondiente.',
+      heading: 'Abre el expediente del paciente', detail: 'Busca al paciente y entra a Multimedia para ver o cargar sus radiografías y otros estudios.',
+      link: 'pacientes.html', label: 'Buscar paciente' });
   }
 
   function renderConfig() {
-    const capabilities = [
-      ['Agenda, pacientes e historial', true, true, true],
-      ['Anotación básica de procedimiento', true, true, true],
-      ['Detalle clínico y odontograma', true, true, false],
-      ['Rayos X e inventario', true, true, false],
-      ['Finanzas, metas y reportes', true, false, false],
-      ['Usuarios, roles e integraciones', true, false, false],
-    ];
-    shell(
-      hero('Tres roles claros', 'Cada persona ve sólo lo necesario.', 'Administrador, asistente y recepcionista con permisos acordes a la reunión y trazabilidad por usuario.', `${button('＋ Nuevo usuario', 'primary', 'data-modal="user"')}${button('Guardar permisos', 'secondary', 'data-toast="Matriz de permisos guardada en modo demostración."')}`) +
-      `<section class="grid layout"><article class="card"><div class="card-head"><div><h2>Matriz de permisos</h2><p>Los controles reales deben validarse también en el servidor.</p></div></div><div class="table-wrap"><div class="permission-matrix"><div class="matrix-head">Capacidad</div><div class="matrix-head">Administrador</div><div class="matrix-head">Asistente</div><div class="matrix-head">Recepcionista</div>${capabilities.map((row) => row.map((value, i) => `<div>${i === 0 ? value : value ? '<span class="check">✓</span>' : '<span class="dash">—</span>'}</div>`).join('')).join('')}</div></div></article>
-      <aside class="grid"><article class="card"><div class="card-head"><div><h2>Usuarios</h2><p>Sin contraseñas almacenadas en el navegador.</p></div></div><div class="list"><div class="list-item"><span class="avatar">SS</span><span class="list-copy"><strong>Administración SSL</strong><span>admin@clinica.example</span></span>${status('Administrador', 'info')}</div><div class="list-item"><span class="avatar">AS</span><span class="list-copy"><strong>Asistente demo</strong><span>asistente@clinica.example</span></span>${status('Asistente', 'success')}</div><div class="list-item"><span class="avatar">RE</span><span class="list-copy"><strong>Recepción demo</strong><span>recepcion@clinica.example</span></span>${status('Recepcionista', 'warning')}</div></div></article><div class="callout warning"><strong>Seguridad:</strong> el backend debe usar hash de contraseña, sesión segura, segundo factor para administración, bitácora y control por permiso; nunca guardar contraseñas en localStorage.</div></aside></section>
-    <section class="grid three" style="margin-top:16px"><article class="card"><div class="card-head"><div><h2>Google Calendar</h2><p>Agenda y eventos.</p></div>${status('Pendiente', 'warning')}</div>${button('Autorizar cuenta', 'secondary', 'data-toast="Se requiere OAuth del consultorio."')}</article><article class="card"><div class="card-head"><div><h2>WhatsApp Business</h2><p>Recordatorios y confirmación.</p></div>${status('Pendiente', 'warning')}</div>${button('Configurar API', 'secondary', 'data-toast="Se requieren número, cuenta Meta y plantillas aprobadas."')}</article><article class="card"><div class="card-head"><div><h2>Almacenamiento clínico</h2><p>Fotos, PDF y DICOM.</p></div>${status('Pendiente', 'warning')}</div>${button('Configurar', 'secondary', 'data-toast="Se requiere almacenamiento cifrado y política de retención."')}</article></section>`
-    );
+    moduleNotice({ section: 'ADMINISTRACIÓN', title: 'Configuración del consultorio',
+      description: 'Acceso y preferencias de operación.',
+      heading: 'Usuarios y permisos no disponibles desde este panel', detail: 'El acceso se administra desde el servidor. La selección de vistas en el navegador no cambia permisos de acceso.',
+      link: 'recordatorios.html', label: 'Ir a Recordatorios' });
   }
 
   const clinicDate = (value) => new Intl.DateTimeFormat('es-MX', {
@@ -1241,8 +1066,8 @@
 
   function liveUnavailable() {
     shell(hero('Datos del consultorio', 'No pudimos consultar la base de datos.',
-      clinicalError || 'Intenta actualizar la página en unos momentos.') +
-      '<section class="card"><p>Los datos aparecen cuando se restablece la conexión con la API.</p></section>');
+      esc(clinicalError || 'Intenta actualizar la página en unos momentos.')) +
+      '<section class="card ssl-module-state" role="status"><div><h2>Datos temporalmente no disponibles</h2><p>No se reemplazan por cifras estimadas.</p></div><button type="button" class="button secondary" data-retry-page>Reintentar</button></section>');
   }
 
   function renderLiveDashboard() {
@@ -1288,7 +1113,7 @@
       <section class="ssl-home-panels" aria-label="Agenda y accesos rápidos">
         <article class="ssl-home-panel">
           <div class="ssl-home-panel-head"><h2>Próximas citas de hoy</h2><a href="agenda.html">Ver agenda →</a></div>
-          ${clinicalData ? liveAppointments(clinicalData.citas) : '<div class="live-empty">Agenda no disponible. Vuelve a intentar cuando se restablezca la conexión.</div>'}
+          ${clinicalData ? liveAppointments(clinicalData.citas) : `<div class="live-empty" role="status"><p>${esc(clinicalError || 'No fue posible consultar la agenda.')}</p><button type="button" class="button secondary" data-retry-page>Reintentar</button></div>`}
         </article>
         <article class="ssl-home-panel ssl-home-shortcuts">
           <div class="ssl-home-panel-head"><h2>Accesos rápidos</h2><span>${clinicalData ? 'Todo en orden ✦' : 'Sin conexión'}</span></div>
@@ -1640,19 +1465,10 @@
     <div class="field">
       <label>Tratamiento</label>
 
-      <select
-        class="select"
-        name="treatment"
-        required
-      >
-        ${(seed.treatments || [])
-          .map((t) => `
-            <option value="${esc(t.name)}">
-              ${esc(t.name)}
-            </option>
-          `)
-          .join('')}
-      </select>
+      <input class="input" id="appointmentTreatment" name="treatment" list="appointmentTreatmentOptions"
+        maxlength="150" placeholder="Escribe o elige del catálogo" required>
+      <datalist id="appointmentTreatmentOptions"></datalist>
+      <small id="appointmentTreatmentStatus" role="status">Consultando catálogo…</small>
     </div>
 
     <div class="field">
@@ -1776,19 +1592,7 @@
     <div class="field">
       <label>Procedimiento</label>
 
-      <select
-        class="select"
-        name="procedure"
-        required
-      >
-        ${(seed.treatments || [])
-          .map((t) => `
-            <option value="${esc(t.name)}">
-              ${esc(t.name)}
-            </option>
-          `)
-          .join('')}
-      </select>
+      <input class="input" name="procedure" maxlength="150" required>
     </div>
 
     <div class="field">
@@ -1898,7 +1702,7 @@
     ${close}
   </div>
 
-  <form id="demoForm" data-flow="${type === 'appointment' ? 'appointment' : 'demo'}">
+  <form id="clinicForm" data-flow="${type === 'appointment' ? 'appointment' : 'unsupported'}">
     <div class="form-grid">
       ${fields}
     </div>
@@ -2069,7 +1873,8 @@
           appointmentType?.addEventListener('change', syncChairRules);
           syncChairRules();
           if (appointmentChair && requestedChair) appointmentChair.value = requestedChair;
-          window.SamanthaAppointmentFlow?.setup({form: document.getElementById('demoForm'), apiBase: clinicApi});
+          window.SamanthaAppointmentFlow?.setup({form: document.getElementById('clinicForm'), apiBase: clinicApi});
+          loadAppointmentTreatments(document.getElementById('clinicForm'));
         }
         backdrop.classList.add('open');
         backdrop.setAttribute('aria-hidden', 'false');
@@ -2111,7 +1916,7 @@
         showToast('Configuración de Agenda guardada correctamente.');
         return;
       }
-      if (event.target.id !== 'demoForm') return;
+      if (event.target.id !== 'clinicForm') return;
       event.preventDefault();
       const form = event.target;
       if (form.dataset.flow === 'appointment') {
@@ -2135,9 +1940,7 @@
         }
         return;
       }
-      // Otros formularios demostrativos permanecen sin cambios.
-      closeModal();
-      showToast('Registro guardado en la demostración.');
+      showToast('Este formulario aún no guarda registros. No se realizaron cambios.');
     });
     document.addEventListener('submit', async (event) => {
       if (event.target.id !== 'appointmentEditForm') return;
@@ -2425,7 +2228,7 @@
       weekEnd.setDate(monday.getDate() + 6);
       const week = agendaRecords.filter((item) => item.date >= toDateKey(monday) && item.date < toDateKey(weekEnd));
       const day = agendaRecords.filter((item) => item.date === toDateKey(agendaDate));
-      demoAppointments = day;
+      selectedDayAppointments = day;
 
       const calendar = document.querySelector('.dc-calendar-body');
       calendar.querySelectorAll('.dc-event').forEach((event) => event.remove());
@@ -2880,6 +2683,28 @@
     }));
   }
 
+  async function loadAppointmentTreatments(form) {
+    const options = form?.querySelector('#appointmentTreatmentOptions');
+    const status = form?.querySelector('#appointmentTreatmentStatus');
+    if (!options || !status) return;
+    try {
+      const response = await fetch(clinicApi + '/tratamientos', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (response.status === 401) { location.replace('/login.html'); return; }
+      if (!response.ok) throw Error('Catálogo no disponible');
+      const data = await response.json();
+      if (!Array.isArray(data.items)) throw Error('Catálogo no disponible');
+      const names = [...new Set(data.items.map(item => item?.nombre).filter(name => typeof name === 'string' && name.trim()))];
+      options.replaceChildren(...names.map((name) => {
+        const option = document.createElement('option');
+        option.value = name;
+        return option;
+      }));
+      status.textContent = names.length ? 'Puedes elegir del catálogo o escribir el motivo.' : 'No hay tratamientos activos. Escribe el motivo de la cita.';
+    } catch {
+      status.textContent = 'No se pudo cargar el catálogo. Puedes escribir el motivo de la cita.';
+    }
+  }
+
   async function loadClinicalData(date = '') {
     try {
       if (requiresBackendConfiguration) {
@@ -2888,18 +2713,24 @@
       const response = await fetch(`${clinicApi}/clinica/resumen${date ? `?fecha=${encodeURIComponent(date)}` : ''}`, { headers: { Accept: 'application/json' } });
       if (response.status === 401) { location.replace('/login.html'); throw new Error('La sesión ha terminado.'); }
       if (!response.ok) {
-        const reason=response.status===401||response.status===403
-          ? 'La API exige autenticación o no permite el acceso desde esta página.'
-          : response.status===404
-            ? 'No existe el endpoint /api/clinica/resumen en el servidor configurado.'
-            : 'La API respondió con HTTP '+response.status+'. Revisa su estado y los registros de Hostinger.';
-        throw new Error(reason);
+        const problem = await response.json().catch(() => ({}));
+        const labels = {
+          DATABASE_CONNECTION: 'La conexión con la base de datos no está disponible.',
+          DATABASE_SCHEMA: 'Falta actualizar la estructura de la base de datos.',
+          DB_BUSY: 'La base de datos está ocupada. Intenta de nuevo en unos momentos.',
+          RATE_LIMIT: 'Se alcanzó el límite temporal de consultas. Intenta en unos minutos.'
+        };
+        const reason = labels[problem.codigo] || (response.status === 403
+          ? 'La sesión no tiene acceso a este módulo.'
+          : 'El servicio no pudo responder (HTTP ' + response.status + ').');
+        const reference = /^[A-Fa-f0-9]{12}$/.test(problem.requestId || '') ? ' Referencia: ' + problem.requestId + '.' : '';
+        throw new Error(reason + reference);
       }
       if (!(response.headers.get('content-type')||'').includes('application/json')) {
         throw new Error('El servidor respondió HTML en lugar de JSON: verifica la URL base de la API.');
       }
       const payload=await response.json();
-      if (!payload || !payload.metricas || !Array.isArray(payload.citas)) throw new Error('La API respondió sin los datos de resumen esperados.');
+      if (!payload || !payload.metricas || !Array.isArray(payload.citas) || !Array.isArray(payload.tareas) || !Array.isArray(payload.presupuestos)) throw new Error('La API respondió sin los datos de resumen esperados.');
       clinicalData = payload;
       clinicalError = '';
     } catch (error) {
@@ -2918,7 +2749,7 @@
       const requestedDate = new URLSearchParams(location.search).get('fecha');
       const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clinicalData?.fecha || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
       await loadAgendaAppointments(new Date(`${selectedDate}T12:00:00`));
-      demoAppointments = agendaRecords.filter((item) => item.date === selectedDate);
+      selectedDayAppointments = agendaRecords.filter((item) => item.date === selectedDate);
     } catch (error) {
       agendaError = error.message;
     }
@@ -2928,6 +2759,7 @@
   }
   (renderers[page] || renderLiveDashboard)();
   bindCommon();
+  document.querySelector('[data-retry-page]')?.addEventListener('click', () => location.reload());
   window.dispatchEvent(new Event('ssl:ready'));
   if (page === 'agenda') {
     const id = Number(new URLSearchParams(location.search).get('cita'));
