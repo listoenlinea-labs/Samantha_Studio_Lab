@@ -62,3 +62,17 @@
 @media(max-width:400px){.login-page .login-panel{padding-inline:17px}.login-page .options{align-items:flex-start;flex-direction:column;gap:6px}}
 @media(max-width:900px) and (max-height:650px){.login-page .brand-panel{height:120px}.login-page .login-panel{padding-top:12px}.login-page .welcome-signature{width:min(72%,205px)}.login-page .login-card>p{margin-bottom:18px}.login-page .login-footer{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){.welcome-ink path{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.ssl-dental-art *,.login-page .logo-mark{animation:none!important}}
+
+/* iOS Safari/Chrome: avoid composited backdrop/animation clipping the autofill form. */
+body.login-page .login-card,body.login-page #loginForm{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;opacity:1!important;visibility:visible!important;transform:none!important;animation:none!important}
+body.login-page #loginForm>.field,body.login-page #loginForm>.options,body.login-page #loginForm>.submit{visibility:visible!important;opacity:1!important;transform:none!important;animation:none!important;flex-shrink:0!important}
+body.login-page #loginForm{display:block!important;position:relative;z-index:3}
+body.login-page .input-wrap input:-webkit-autofill,body.login-page .input-wrap input:-webkit-autofill:focus{-webkit-text-fill-color:#51445f!important;-webkit-box-shadow:0 0 0 1000px #fcf9fd inset!important;caret-color:#51445f}
+body.login-page .logo-text strong{color:#69517f!important}body.login-page .logo-text span{color:#725c83!important}
+@media(max-width:900px){
+ html:has(body.login-page){height:auto!important;overflow-y:auto!important}
+ body.login-page{height:auto!important;max-height:none!important;min-height:100svh!important;overflow-y:auto!important;position:relative!important}
+ body.login-page .shell{display:block!important;height:auto!important;min-height:100svh!important;max-height:none!important;overflow:visible!important;animation:none!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ body.login-page .login-panel{display:block!important;height:auto!important;max-height:none!important;overflow:visible!important;transform:none!important;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+ body.login-page .ambient{pointer-events:none!important}
+}

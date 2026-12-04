@@ -1346,10 +1346,13 @@
   }
 
   function renderLiveFinance() {
-    if (!clinicalData) return liveUnavailable();
-    const rows = clinicalData.presupuestos.map((item) => `<a class="live-appointment" href="historial-paciente.html?id=${Number(item.idPaciente)}"><span><strong>${esc(item.paciente)}${item.esFicticio ? ' · Ficticio' : ''}</strong><small>${esc(item.concepto)}</small></span><strong>${money.format(Number(item.total))}</strong>${status(item.estado)}</a>`).join('');
-    shell(hero('Finanzas', 'Presupuestos registrados.', 'Importes guardados en MySQL, sin cifras simuladas.') +
-      `<section class="card"><div class="card-head"><h2>Presupuestos recientes</h2></div><div class="live-appointments">${rows || '<p class="live-empty">No hay presupuestos registrados.</p>'}</div></section>`);
+    const budgets=clinicalData?.presupuestos || [];
+    const rows=budgets.map(item=>`<a class="live-appointment" href="historial-paciente.html?id=${Number(item.idPaciente)}"><span><strong>${esc(item.paciente)}</strong><small>${esc(item.concepto)}</small></span><strong>${money.format(Number(item.total))}</strong>${status(item.estado)}</a>`);
+    shell('<div id="sslFinance"></div><section class="card"><div class="card-head"><h2>Presupuestos recientes</h2></div><p>Los presupuestos no equivalen a ingresos ni a saldos cobrados.</p><div id="sslBudgetRows" class="live-appointments"></div><div id="sslBudgetPages" class="sf-pagination"></div></section>');
+    const target=document.getElementById('sslBudgetRows'),pager=document.getElementById('sslBudgetPages');
+    if(!target||!pager)return;let page=1;const max=Math.max(1,Math.ceil(rows.length/5));
+    function draw(){target.innerHTML=rows.slice((page-1)*5,page*5).join('')||'<p class="live-empty">No hay presupuestos disponibles.</p>';pager.innerHTML='<button type="button" class="button soft" data-step="-1" '+(page<=1?'disabled':'')+'>Anterior</button><strong>Página '+page+' de '+max+'</strong><button type="button" class="button soft" data-step="1" '+(page>=max?'disabled':'')+'>Siguiente</button>';}
+    pager.addEventListener('click',event=>{const button=event.target.closest('[data-step]');if(button){page=Math.max(1,Math.min(max,page+Number(button.dataset.step)));draw();}});draw();
   }
 
   function renderLiveReports() {

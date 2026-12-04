@@ -130,6 +130,7 @@ const busquedaRoutes = require('./routes/busqueda.routes');
 const recetasRoutes = require('./routes/recetas.routes');
 const recordatoriosRoutes = require('./routes/recordatorios.routes');
 app.use('/api/clinica', clinicaRoutes);
+app.use('/api/finanzas', require('./routes/finanzas.routes'));
 app.use('/api/clinica/asistencias', asistenciasRoutes);
 app.use('/api/busqueda', busquedaRoutes);
 app.use('/api/auth', authRoutes);
