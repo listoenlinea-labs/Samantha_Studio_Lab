@@ -1,14 +1,9 @@
-// Configuración de API del consultorio. GitHub Pages solo aloja el frontend.
-// Si se despliega la API en otro dominio, define window.SSL_API_BASE_URL
-// en este archivo (ejemplo de formato: 'https://TU-SERVIDOR/api').
-// Nunca incluir contraseñas, tokens o credenciales MySQL en el navegador.
-// Pegar aquí, una sola vez, la URL pública REAL del backend Node.js en Hostinger.
-// No está desplegada ni verificada desde GitHub Pages; dejar vacío hasta confirmarla.
-const configuredApiOrigin = '';
-const backendUrl = String(window.SSL_API_BASE_URL || configuredApiOrigin).trim();
-window.APP_CONFIG = Object.freeze({
-  IS_CONFIGURED: Boolean(backendUrl),
-  API_URL: backendUrl ||
-    (['localhost', '127.0.0.1'].includes(location.hostname)
-      ? 'http://localhost:3000/api' : location.origin + '/api')
-});
+// El portal y la sesión HttpOnly comparten origen. Pages no es un servidor clínico.
+(function(){
+ 'use strict';
+ const portal='https://consultorio-dentista.listoenlinea.host';
+ const pages=new Set(['index.html','login.html','agenda.html','pacientes.html','historial-paciente.html','operacion.html','tratamientos.html','seguimientos.html','radiografias.html','recetas.html','recordatorios.html','finanzas.html','reportes.html','configuracion.html','inventario.html']);
+ const isPages=location.hostname.endsWith('.github.io');
+ window.APP_CONFIG=Object.freeze({IS_CONFIGURED:true,API_URL:(isPages?portal:(['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:3000':location.origin))+'/api',PORTAL_ORIGIN:portal,IS_PAGES:isPages});
+ if(isPages){const name=location.pathname.split('/').pop()||'index.html';location.replace(portal+'/'+(pages.has(name)?name:'index.html'));}
+})();
