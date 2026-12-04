@@ -62,3 +62,14 @@ body.samantha-app-page #appSidebar.app-nav>a,body.samantha-app-page #appSidebar.
  body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-account>.ssl-logout-mobile{width:37px!important;height:37px!important;min-width:37px!important;min-height:37px!important}
  body.samantha-app-page.nav-open #sidebarScrim.sidebar-scrim{backdrop-filter:none!important;background:#33283e59!important}
 }
+
+/* Shared responsive polish; scoped to shell, never clinical diagrams or imaging. */
+body.samantha-app-page .app-main,body.samantha-app-page .app-main>.content{min-width:0}
+body.samantha-app-page .app-main>.content{overflow-wrap:break-word}
+body.samantha-app-page .app-main>.content .card{min-width:0;border-radius:18px;border-color:#e8deee}
+body.samantha-app-page .app-main>.content .card-head{flex-wrap:wrap;gap:10px;min-width:0}
+body.samantha-app-page .app-main>.content .card-head>div{min-width:0}
+body.samantha-app-page .app-main>.content select:not([multiple]){padding-right:30px}
+body.samantha-app-page .app-main>.content .table-wrap{max-width:100%;overflow-x:auto}
+body.samantha-app-page .app-main>.content .button:focus-visible{outline:2px solid #8c6eac;outline-offset:2px}
+@media(max-width:760px){body.samantha-app-page .app-main>.content{padding-inline:14px!important}body.samantha-app-page .app-main>.content .card-head h2{line-height:1.25}body.samantha-app-page .app-main>.content .card-head .button{white-space:normal;min-height:42px}body.samantha-app-page .app-main>.content input:not([type=checkbox]):not([type=radio]),body.samantha-app-page .app-main>.content select{font-size:16px}}
