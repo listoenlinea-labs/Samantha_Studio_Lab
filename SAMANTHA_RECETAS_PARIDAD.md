@@ -1,0 +1,7 @@
+# Recetas PDF: paridad visual y diagnóstico del historial
+
+- Se elimina el encabezado duplicado y el límite de 1060px de la pantalla, se utiliza el ancho disponible con márgenes de 26px y se replica la distribución de Yerena. Se mantiene la paleta lavanda, el formato de PDF propio y la barra de navegación de Samantha.
+- Historial a la izquierda, acciones de guardado en el encabezado del compositor, selector de paciente con búsqueda integrada, fecha/edad de solo lectura, diagnóstico editable con lista, editor y vista previa lado a lado. Los datos de profesional y cédula se conservan debajo del editor en una sección plegable. En espacios estrechos se reorganizan las tarjetas.
+- La consulta del historial evita LOCATE cuando no hay búsqueda; para búsquedas y nombres aplica explícitamente utf8mb4_unicode_ci a los operandos de ambas tablas. No modifica datos ni estructura de MySQL. Si hay un error se muestra un estado compacto y un botón Reintentar, sin confundir la falla con cero recetas.
+- La referencia C642A29DAB56 no permite determinar por sí sola el error SQL exacto; no se tuvo acceso a los logs de producción. Verificar si el historial se carga con y sin filtro en Hostinger. Si persiste, localizar el código de [CLINICAL_API_ERROR] de la referencia actual; no enviar datos clínicos ni consultas con valores.
+- Pruebas: historial sin filtros, búsqueda con acentos, expediente individual, paginación, seleccionar y limpiar paciente, guardar y editar, teclado y móvil. Comparar visualmente con Yerena al mismo tamaño y zoom de navegador.
