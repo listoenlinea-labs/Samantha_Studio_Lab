@@ -1,0 +1,21 @@
+name: Verificar modales Samantha
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'backend/test/**'
+      - '.github/workflows/verificar-modales.yml'
+  workflow_dispatch:
+jobs:
+  modales:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxis JavaScript propio
+        run: |
+          for file in docs/assets/js/{samantha-action-dialogs,clinic-app,patient-history,patient-media,samantha-finanzas,samantha-session}.js; do node --check "$file" || exit 1; done
+      - name: Regresiones de modales y odontograma
+        run: node --test backend/test/action-dialogs.test.js backend/test/dental-ui-parity.test.js

@@ -421,31 +421,34 @@
  }
  async function persistSeries(){
   if(!selection.length)throw Error('Selecciona un estudio.');
-  const token=modeToken;
-  const stl=await stlFromSelection(selection);
-  if(token!==modeToken)throw Error('Cambió el expediente; vuelve a seleccionar el estudio.');
+  const token=modeToken,files=[...selection];
+  const stillCurrent=()=>token===modeToken&&files.length===selection.length&&files.every((f,i)=>f===selection[i]);
+  const stl=await stlFromSelection(files);
+  if(!stillCurrent())throw Error('Cambió el expediente o estudio; vuelve a seleccionarlo.');
   if(stl){
    if(selection[0].size>14*1024*1024)
     throw Error('El STL o ZIP de modelo supera 14 MB para MySQL. Puedes visualizarlo localmente o reducirlo.');
-   if(!confirm('¿Guardar este modelo STL en el expediente de este paciente?'))return;
-   await uploadFile(selection[0],'Modelo STL 3D','RADIOGRAFIA');
+   if(!await window.SSLDialogs.ask({title:'¿Guardar modelo STL?',description:'El modelo se añadirá al expediente de este paciente.',action:'Guardar modelo',kind:'info'}))return;
+   if(!stillCurrent())return;
+   await uploadFile(files[0],'Modelo STL 3D','RADIOGRAFIA');
    finishProgress('Modelo STL guardado en el expediente.');
    message('Modelo STL guardado correctamente.');
    await refresh();
    return;
   }
   if(selection.some(f=>isSTLName(f.name)))throw Error('Selecciona un solo STL, sin mezclar modelos con DICOM.');
-  const {volume,loaded}=await volumeFromFiles(selection);
-  if(token!==modeToken)throw Error('Cambió el expediente; se canceló el guardado.');
+  const {volume,loaded}=await volumeFromFiles(files);
+  if(!stillCurrent())throw Error('Cambió el expediente o estudio; se canceló el guardado.');
   const zip=loaded.kind==='zip';
-  const unit=zip?selection:[...loaded.records.map(r=>r.file)];
+  const unit=zip?files:[...loaded.records.map(r=>r.file)];
   const max=zip?1:unit.length;
   if(zip&&selection[0].size>14*1024*1024)throw Error('ZIP mayor a 14 MB: puedes verlo localmente, pero no guardarlo completo en MySQL.');
-  if(!confirm('¿Guardar '+max+' archivo(s) de la serie CBCT en el expediente de este paciente?'))return;
+  if(!await window.SSLDialogs.ask({title:'¿Guardar serie CBCT?',description:'Se añadirán '+max+' archivo(s) de la serie al expediente de este paciente.',action:'Guardar serie',kind:'info'}))return;
+  if(!stillCurrent())return;
   const uid=loaded.records[0]?window.YerenaDicomViewer.parse(loaded.records[0].buffer).metadata?.seriesUID:'';
   if(!uid)throw Error('Falta identificador SeriesInstanceUID; no se puede guardar una serie sin identificación.');
   for(let i=0;i<unit.length;i++){
-   if(token!==modeToken)throw Error('Cambió el expediente; se detuvo el guardado de cortes.');
+   if(!stillCurrent())throw Error('Cambió el expediente o estudio; se detuvo el guardado de cortes.');
    const desc='CBCT:'+uid;
    const src=unit[i];
    await uploadFile(src,desc,'RADIOGRAFIA',()=>{const e=$('sslCbctSelected');if(e)e.textContent='Guardado '+(i+1)+' de '+max;});
@@ -499,14 +502,16 @@
   });
   $('sslMediaList').addEventListener('click',async e=>{
    const view=e.target.closest('[data-media-view]'),down=e.target.closest('[data-media-download]'),del=e.target.closest('[data-media-delete]'),series=e.target.closest('[data-media-series]');
-   const button=view||down||del||series;if(!button)return;button.disabled=true;
+   const button=view||down||del||series;if(!button||button.disabled)return;button.disabled=true;
    try{
     if(series)await viewSavedSeries(series.dataset.mediaSeries);
     else if(view)await viewFile(Number(view.dataset.mediaView));
     else if(down)await downloadFile(Number(down.dataset.mediaDownload),down.dataset.name);
     else if(del){
-     if(!confirm('¿Eliminar definitivamente este archivo del expediente? No se puede deshacer.'))return;
-     await jsonRequest(apiUrl()+'/'+del.dataset.mediaDelete,{method:'DELETE'});
+     const token=modeToken,id=del.dataset.mediaDelete,url=apiUrl()+'/'+id;
+     if(!await window.SSLDialogs.ask({title:'¿Eliminar archivo?',description:'Se eliminará definitivamente este archivo del expediente. No se puede deshacer.',action:'Eliminar archivo',kind:'danger'}))return;
+     if(token!==modeToken||!del.isConnected||del.dataset.mediaDelete!==id)return;
+     await jsonRequest(url,{method:'DELETE'});
      message('Archivo eliminado.');await refresh();
     }
    }catch(err){message(err.message,true)}finally{button.disabled=false}

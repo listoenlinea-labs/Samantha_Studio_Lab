@@ -26,7 +26,7 @@
    if(!res.ok&&res.status!==401)throw Error('No se pudo cerrar sesión. Intenta nuevamente.');
    try{localStorage.removeItem('ssl-active-role')}catch(_){}
    location.replace('/login.html');
-  }catch(e){pending=false;buttons.forEach(b=>b.disabled=false);alert(e.message);}
+  }catch(e){try{await window.SSLDialogs.notice({title:'No se pudo cerrar sesión',description:e.message,kind:'warning'});}finally{pending=false;buttons.forEach(b=>b.disabled=false);}}
  }
  let photoUrl=null,profileBusy=false,profileDialog=null,activeTrigger=null,staged=null,removePhoto=false,previewUrl=null;
  const profileButtons=new Map();

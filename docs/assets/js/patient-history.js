@@ -465,11 +465,15 @@
   }
 
   async function finalizeOdontogram() {
-    if (!confirm('¿Finalizar este odontograma? Después necesitarás crear una nueva versión para modificarlo.')) return;
+    const target=state.odontogram,trigger=document.getElementById('finalizeOdontogram');
+    if(!target||!trigger||trigger.disabled)return;
+    if(!await window.SSLDialogs.ask({title:'¿Finalizar odontograma?',description:'Después necesitarás crear una nueva versión para modificarlo.',action:'Finalizar odontograma',kind:'warning'}))return;
+    if(state.odontogram!==target||!trigger.isConnected||trigger.disabled||target.estado==='FINALIZADO')return;
+    trigger.disabled=true;
     try {
-      await api(`/odontogramas/${state.odontogram.idOdontograma}/finalizar`, { method: 'PATCH', body: '{}' });
+      await api(`/odontogramas/${target.idOdontograma}/finalizar`, { method: 'PATCH', body: '{}' });
       notify('Odontograma finalizado.'); await loadOdontograms();
-    } catch (error) { notify(error.message, true); }
+    } catch (error) { notify(error.message, true); } finally {if(trigger.isConnected)trigger.disabled=false;}
   }
 
   async function removeFinding(findingId) {
@@ -558,18 +562,25 @@
     popover.querySelectorAll('[data-code]').forEach((item) => item.onclick = async () => {
       try {
         const replacesIndicators = item.dataset.code === 'RESTAURACION';
-        if (replacesIndicators && !confirm(`La restauración reemplazará todos los indicadores actuales de ${selected.size === 1 ? 'la pieza seleccionada' : `las ${selected.size} piezas seleccionadas`}. ¿Deseas continuar?`)) return;
+        if(item.disabled||popover.hidden)return;
         const selectedSurface = document.getElementById('findingSurface').value;
+        const target=state.odontogram,stage=state.stage;
+        const readPayload=()=>({piezas:[...selected],codigoHallazgo:item.dataset.code,estadoVisual:item.dataset.visualState,superficie:item.dataset.requiresSurface==='1'||document.getElementById('findingSurface').value!=='DIENTE'?document.getElementById('findingSurface').value:null,observaciones:document.getElementById('findingNote').value});
+        const payload=readPayload();
+        if(replacesIndicators&&!await window.SSLDialogs.ask({title:'¿Reemplazar indicadores?',description:`La restauración reemplazará todos los indicadores actuales de ${payload.piezas.length === 1 ? 'la pieza seleccionada' : `las ${payload.piezas.length} piezas seleccionadas`}.`,action:'Guardar restauración',kind:'warning'}))return;
+        if(!item.isConnected||popover.hidden||state.odontogram!==target||state.stage!==stage||JSON.stringify(payload)!==JSON.stringify(readPayload()))return;
+        item.disabled=true;
         const odontogram = await ensureEditableOdontogram();
-        const result = await api(`/odontogramas/${odontogram.idOdontograma}/hallazgos`, { method: 'POST', body: JSON.stringify({ piezas: [...selected], codigoHallazgo: item.dataset.code, estadoVisual: item.dataset.visualState, superficie: item.dataset.requiresSurface === '1' || selectedSurface !== 'DIENTE' ? selectedSurface : null, observaciones: document.getElementById('findingNote').value }) });
+        if(!item.isConnected||popover.hidden||state.odontogram!==odontogram||state.stage!==stage||JSON.stringify(payload)!==JSON.stringify(readPayload()))return;
+        const result = await api(`/odontogramas/${odontogram.idOdontograma}/hallazgos`, { method: 'POST', body: JSON.stringify(payload) });
         popover.hidden = true; document.body.classList.remove('ph-dialog-open');
         notify(replacesIndicators ? `Restauración guardada. Se reemplazaron ${result.eliminados || 0} indicador(es) anterior(es).` : 'Hallazgo guardado.');
         await loadOdontograms();
-      } catch (error) { notify(error.message, true); }
+      } catch (error) { notify(error.message, true); } finally {if(item.isConnected)item.disabled=false;}
     });
     const onKeydown = (event) => {
       const dialog = popover.querySelector('.ph-finding-dialog');
-      if (popover.hidden || !dialog) return;
+      if (popover.hidden || !dialog || window.SSLDialogs.isOpen()) return;
       if (event.key === 'Escape') { event.preventDefault(); close(); return; }
       if (event.key !== 'Tab') return;
       const controls = [...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
@@ -747,12 +758,19 @@
   }
 
   async function finalizePeriodontogram() {
-    if (!confirm('¿Finalizar este periodontograma? Ya no se podrá editar.')) return;
+    const target=state.periodontogram,trigger=document.getElementById('finalizePerio');
+    if(!target||!trigger||trigger.disabled)return;
+    const snapshot=()=>JSON.stringify([state.perioFace,[...state.measurements],document.getElementById('perioNotes')?.value]);
+    const before=snapshot();
+    if(!await window.SSLDialogs.ask({title:'¿Finalizar periodontograma?',description:'Una vez finalizado ya no se podrá editar.',action:'Finalizar periodontograma',kind:'warning'}))return;
+    if(state.periodontogram!==target||!trigger.isConnected||trigger.disabled||target.estado==='FINALIZADO'||snapshot()!==before)return;
+    trigger.disabled=true;
     try {
       if (!(await savePeriodontogram())) return;
-      await api(`/periodontogramas/${state.periodontogram.idPeriodontograma}/finalizar`, { method: 'PATCH', body: '{}' });
+      if(state.periodontogram!==target)return;
+      await api(`/periodontogramas/${target.idPeriodontograma}/finalizar`, { method: 'PATCH', body: '{}' });
       notify('Periodontograma finalizado.'); await loadPeriodontogram();
-    } catch (error) { notify(error.message, true); }
+    } catch (error) { notify(error.message, true); } finally {if(trigger.isConnected)trigger.disabled=false;}
   }
 
   async function createPeriodontogramVersion() {

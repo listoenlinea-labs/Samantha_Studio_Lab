@@ -1,0 +1,20 @@
+/* Ventanas de acción Samantha: paleta lavanda y estados discretos. */
+dialog.ssl-action-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;height:fit-content;width:min(440px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border:1px solid #eee7f3;border-radius:24px;background:#fff;color:#514360;box-shadow:0 24px 75px #35224345;overflow:auto;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif;text-align:center}
+dialog.ssl-action-dialog:not([open]){display:none!important}dialog.ssl-action-dialog[open]{display:block}dialog.ssl-action-dialog::backdrop{background:#49395755;backdrop-filter:blur(4px)}
+.ssl-action-dialog *{box-sizing:border-box}.ssl-action-dialog [hidden]{display:none!important}
+.ssl-action-dialog .ssl-action-inner{position:relative;display:grid;justify-items:center;gap:13px;padding:30px 26px 25px;background:white}
+.ssl-action-dialog .ssl-action-x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:1px solid #ece5f1;border-radius:50%;background:#f6f1fa;color:#745b89;font:400 22px/1 Arial,sans-serif;box-shadow:none;cursor:pointer}
+.ssl-action-dialog .ssl-action-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#f0e8f7;color:#84669e}
+.ssl-action-dialog[data-kind=warning] .ssl-action-icon{background:#faf1e4;color:#a47740}.ssl-action-dialog[data-kind=danger] .ssl-action-icon{background:#fbedf1;color:#a23e56}.ssl-action-dialog[data-kind=success] .ssl-action-icon{background:#e8f5ee;color:#458069}
+.ssl-action-dialog h2{font:600 24px/1.25 Georgia,serif;letter-spacing:-.02em;color:#514360;margin:0;max-width:100%;overflow-wrap:anywhere}
+.ssl-action-dialog p{margin:0;color:#766d7d;font:400 14px/1.65 Inter,"Segoe UI",Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.ssl-action-dialog .ssl-action-form{width:100%;display:grid;gap:12px;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.ssl-action-dialog .ssl-action-field{display:grid;gap:6px;text-align:left;font-size:13px;font-weight:600;color:#665474}
+.ssl-action-dialog .ssl-action-field textarea{width:100%;min-width:0;min-height:86px;padding:11px 13px;border:1px solid #e7dced;border-radius:13px;background:#faf7fc;color:#514360;font:400 16px/1.4 Inter,"Segoe UI",Arial,sans-serif;box-shadow:none;resize:vertical}
+.ssl-action-dialog .ssl-action-buttons{display:flex;gap:10px;margin-top:6px;width:100%}
+.ssl-action-dialog .ssl-action-buttons button{flex:1;min-width:0;min-height:44px;padding:11px 12px;border-radius:13px;white-space:normal;font:700 13px/1.35 Inter,"Segoe UI",Arial,sans-serif;box-shadow:none;text-transform:none;letter-spacing:normal;cursor:pointer}
+.ssl-action-dialog .ssl-action-cancel{background:#fff;border:1px solid #e4dce9;color:#745b89}.ssl-action-dialog .ssl-action-accept{background:#80639a;border:1px solid #80639a;color:#fff}
+.ssl-action-dialog[data-kind=danger] .ssl-action-accept{background:#a23e56;border-color:#a23e56}.ssl-action-dialog[data-kind=success] .ssl-action-accept{background:#458069;border-color:#458069}
+.ssl-action-dialog :is(button,textarea):focus-visible{outline:2px solid #84669e!important;outline-offset:3px}
+@media(max-width:420px){.ssl-action-dialog .ssl-action-inner{padding:27px 18px 20px}.ssl-action-dialog .ssl-action-buttons{flex-wrap:wrap}.ssl-action-dialog .ssl-action-buttons button{flex:1 1 130px}}
+@media(prefers-reduced-motion:no-preference){.ssl-action-dialog[open]{animation:ssl-action-in .18s ease-out}@keyframes ssl-action-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}}
