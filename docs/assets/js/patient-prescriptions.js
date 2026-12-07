@@ -52,22 +52,22 @@ function fill(target,blocks,asEditor=false){
 const diagnoses=['Caries dental','Pulpitis reversible','Pulpitis irreversible','Necrosis pulpar','Gingivitis','Periodontitis','Absceso dental','Pericoronitis','Hipersensibilidad dentinaria','Fractura dental','Bruxismo','Maloclusión','Alveolitis seca','Traumatismo dental'];
 function toolbar(){return '<div class="ssl-rx-toolbar" role="toolbar" aria-label="Formato del texto">'+
  [['bold','<b>B</b>','Negrita'],['italic','<i>I</i>','Cursiva'],['underline','<u>U</u>','Subrayar']].map(([c,t,l])=>'<button type="button" data-command="'+c+'" aria-label="'+l+'" title="'+l+'" aria-pressed="false">'+t+'</button>').join('')+
- '<select data-rx-size aria-label="Tamaño de texto"><option value="2">Pequeño</option><option value="3" selected>Normal</option><option value="4">Grande</option><option value="5">Muy grande</option></select>'+
+ '<select data-rx-size aria-label="Tamaño de texto"><option value="2">Pequeño</option><option value="3" selected>Texto normal</option><option value="4">Grande</option><option value="5">Muy grande</option></select><span class="ssl-rx-color-label">Color</span>'+
  colors.map(c=>'<button class="ssl-rx-swatch" type="button" data-command="foreColor" data-value="'+c+'" style="--swatch:'+c+'" title="Color '+c+'" aria-label="Color '+c+'"></button>').join('')+
  '<button type="button" data-command="insertUnorderedList" title="Viñetas" aria-label="Viñetas" aria-pressed="false">•☰</button><button type="button" data-command="insertOrderedList" title="Numeración" aria-label="Numeración" aria-pressed="false">1☰</button><button type="button" data-command="removeFormat">Quitar estilo</button></div>';}
 function composer(key,fixed){
- return '<form class="ssl-rx-form" autocomplete="off"><div class="ssl-rx-fields">'+
- (fixed?'<label>Nombre del paciente<input data-rx-name readonly></label>':'<div class="ssl-rx-pick"><label>Buscar paciente<input data-rx-search type="search" placeholder="Nombre, teléfono o expediente"></label><label>Nombre del paciente<select data-rx-patient required><option value="">Selecciona un paciente</option></select></label></div>')+
+ return '<form id="'+key+'-form" class="ssl-rx-form" autocomplete="off"><div class="ssl-rx-fields">'+
+ (fixed?'<label>Nombre del paciente<input data-rx-name readonly></label>':'<div class="ssl-rx-pick"><label for="'+key+'-patient">Nombre del paciente</label><div class="ssl-rx-lov-control"><input id="'+key+'-patient" data-rx-search role="combobox" aria-autocomplete="list" aria-controls="'+key+'-options" aria-expanded="false" placeholder="Busca y selecciona un paciente" required><button type="button" data-rx-toggle aria-label="Mostrar pacientes" aria-expanded="false" aria-controls="'+key+'-options" tabindex="-1"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 8 5 5 5-5"/></svg></button></div><div class="ssl-rx-lov-pop" data-rx-options id="'+key+'-options" role="listbox" hidden></div></div>')+
  '<label>Fecha<input data-rx-date type="date" readonly></label><label>Edad<input data-rx-age readonly placeholder="Edad calculada"></label><label>Diagnóstico (opcional)<input name="diagnostico" list="'+key+'-dx" maxlength="150" placeholder="Selecciona o escribe"><datalist id="'+key+'-dx">'+diagnoses.map(d=>'<option value="'+esc(d)+'"></option>').join('')+'</datalist></label>'+
- '<label>Nombre del profesional<input name="profesional" maxlength="160"></label><label>Cédula profesional<input name="cedula" maxlength="60"></label></div>'+
- '<div class="ssl-rx-grid"><div><label class="ssl-rx-label">Medicamentos e indicaciones</label><div class="ssl-rx-rich">'+toolbar()+'<div data-rx-body contenteditable="true" role="textbox" aria-label="Medicamentos e indicaciones" aria-multiline="true" data-placeholder="Escribe los medicamentos, dosis e indicaciones…"></div></div></div>'+
- '<section class="ssl-rx-preview"><div class="ssl-rx-preview-head"><h3>Vista previa de la receta</h3><button type="button" data-rx-pdf>Actualizar PDF</button></div><div class="ssl-rx-paper"><div class="ssl-rx-letter"><span>S</span><div><strong>Samantha’s Studio Lab</strong><small>CONSULTORIO DENTAL / RECETA CLÍNICA</small></div></div><div data-rx-meta></div><hr><b>Medicamentos e indicaciones</b><div data-rx-preview-body></div><div class="ssl-rx-sign" data-rx-sign></div><small class="ssl-rx-footer">Revisar y firmar antes de entregar.</small></div></section></div>'+
- '<p data-rx-status role="status" class="ssl-rx-status"></p><div class="ssl-rx-actions">'+(fixed&&key==='ssl-edit'?'<button type="button" data-rx-cancel>Cancelar</button>':'<button type="button" data-rx-clear>Limpiar</button>')+'<button type="submit" class="ssl-rx-primary" disabled>'+(key==='ssl-edit'?'Guardar cambios y descargar PDF':'Guardar y descargar PDF')+'</button></div></form>';
+ '</div>'+
+ '<div class="ssl-rx-content-heading"><label class="ssl-rx-label">Medicamentos e indicaciones</label><span>Texto libre</span></div><div class="ssl-rx-grid"><div><div class="ssl-rx-rich">'+toolbar()+'<div data-rx-body contenteditable="true" role="textbox" aria-label="Medicamentos e indicaciones" aria-multiline="true" data-placeholder="Escribe los medicamentos, dosis e indicaciones…"></div></div></div>'+
+ '<section class="ssl-rx-preview"><div class="ssl-rx-preview-head"><div><h3>Vista previa de la receta</h3><p>Formato horizontal</p></div><button type="button" data-rx-pdf>Actualizar</button></div><div class="ssl-rx-paper"><div class="ssl-rx-letter"><span>S</span><div><strong>Samantha’s Studio Lab</strong><small>CONSULTORIO DENTAL / RECETA CLÍNICA</small></div></div><div data-rx-meta></div><hr><b>Medicamentos e indicaciones</b><div data-rx-preview-body></div><div class="ssl-rx-sign" data-rx-sign></div><small class="ssl-rx-footer">Revisar y firmar antes de entregar.</small></div></section></div>'+
+ '<details class="ssl-rx-professional"'+(key==='ssl-edit'?' open':'')+'><summary>Datos del profesional y cédula</summary><div class="ssl-rx-fields"><label>Nombre del profesional<input name="profesional" maxlength="160"></label><label>Cédula profesional<input name="cedula" maxlength="60"></label></div></details><div class="ssl-rx-composer-footer"><p data-rx-status role="status" class="ssl-rx-status"></p><small>Revisa y firma la receta antes de entregarla.</small></div>'+(key==='ssl-edit'?'<div class="ssl-rx-actions"><button type="button" data-rx-cancel>Cancelar</button><button type="submit" class="ssl-rx-primary" disabled>Guardar cambios y descargar PDF</button></div>':'')+'</form>';
 }
 async function show(context){
  const {api,patientId,API_URL}=context,host=context.host||document.getElementById('phView');if(!host)return;
  const fixed=Boolean(patientId);
- host.innerHTML='<div class="ssl-rx-workspace"><aside class="ssl-rx-panel ssl-rx-history"><header><h2>Recetas guardadas</h2><span data-rx-count>0</span></header><label>Buscar recetas<input type="search" data-rx-filter placeholder="Paciente, folio o diagnóstico"></label><div data-rx-list></div><div class="ssl-rx-pages"><button type="button" data-rx-prev>‹ Anterior</button><small data-rx-page>1 / 1</small><button type="button" data-rx-next>Siguiente ›</button></div></aside><section class="ssl-rx-panel ssl-rx-composer"><header><div><small>NUEVO DOCUMENTO</small><h2>Redactar receta</h2></div></header>'+composer('ssl-new',fixed)+'</section>'+
+ host.innerHTML='<div class="ssl-rx-workspace"><aside class="ssl-rx-panel ssl-rx-history"><header><div><h2>Recetas guardadas</h2><p class="ssl-rx-note">Consulta, imprime y edita recetas anteriores.</p></div><span data-rx-count>0</span></header><label>Buscar recetas<span class="ssl-rx-search-control"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" data-rx-filter placeholder="Buscar receta o folio…"></span></label><div data-rx-list></div><div class="ssl-rx-pages"><button type="button" data-rx-prev>‹ Anterior</button><small data-rx-page>1 / 1</small><button type="button" data-rx-next>Siguiente ›</button></div></aside><section class="ssl-rx-panel ssl-rx-composer"><header class="ssl-rx-composer-header"><div><small>NUEVO DOCUMENTO</small><h2>Redactar receta</h2><p class="ssl-rx-note">Escribe los medicamentos, dosis e indicaciones de la receta.</p></div><div class="ssl-rx-composer-actions"><button type="button" data-rx-clear>Limpiar</button><button type="submit" form="ssl-new-form" class="ssl-rx-primary" disabled>Guardar y descargar PDF</button></div></header>'+composer('ssl-new',fixed)+'</section>'+
  '<dialog class="ssl-rx-modal" data-rx-edit><header><h2>Editar receta</h2><button type="button" class="ssl-rx-close" data-rx-close aria-label="Cerrar edición">×</button></header><div data-rx-edit-content></div></dialog>'+
  '<dialog class="ssl-rx-modal ssl-rx-pdfmodal" data-rx-view><header><h2>Vista previa de receta</h2><button type="button" class="ssl-rx-close" data-rx-close-pdf aria-label="Cerrar PDF">×</button></header><div class="ssl-rx-actions"><button type="button" data-rx-print>Imprimir</button><a data-rx-download>Descargar PDF</a></div><iframe title="Vista previa de receta PDF"></iframe></dialog></div>';
  const root=host.querySelector('.ssl-rx-workspace'),$=s=>root.querySelector(s),live=()=>host.contains(root)&&root.isConnected;
@@ -91,7 +91,7 @@ async function show(context){
  }
  async function downloadSaved(r){const blob=await pdfBlob('/recetas/'+r.idReceta+'/pdf');if(!live())return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.folio+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
  async function load(){
-  const ticket=++seq,size=media.matches?3:5;list.textContent='Consultando recetas…';$('[data-rx-prev]').disabled=true;$('[data-rx-next]').disabled=true;
+  const ticket=++seq,size=media.matches?3:5;list.innerHTML='<p class="ssl-rx-note" role="status">Consultando recetas…</p>';$('[data-rx-prev]').disabled=true;$('[data-rx-next]').disabled=true;
   try{
    const data=await api('/recetas'+(fixed?'/pacientes/'+patientId:'')+'?'+new URLSearchParams({q:filter.value.trim(),page:String(page),size:String(size)}));
    if(!live()||ticket!==seq)return;
@@ -104,7 +104,7 @@ async function show(context){
     catch(err){notify(err.message,true);}finally{b.disabled=false;}
    };
    $('[data-rx-prev]').disabled=page<=1;$('[data-rx-next]').disabled=page>=pages;
-  }catch(e){if(live()&&ticket===seq)list.textContent=e.message;}
+  }catch(e){if(live()&&ticket===seq){$('[data-rx-count]').textContent='—';list.replaceChildren();const note=document.createElement('p');note.className='ssl-rx-history-error';note.setAttribute('role','alert');note.textContent='No se pudieron consultar las recetas. '+e.message;const retry=document.createElement('button');retry.type='button';retry.textContent='Reintentar';retry.onclick=load;list.append(note,retry);}}
  }
  filter.oninput=()=>{page=1;seq++;clearTimeout(timer);timer=setTimeout(load,250);};
  $('[data-rx-prev]').onclick=()=>{if(page>1){page--;load();}};$('[data-rx-next]').onclick=()=>{if(page<pages){page++;load();}};
@@ -112,7 +112,7 @@ async function show(context){
  const observer=new MutationObserver(()=>{if(!live()){observer.disconnect();media.removeEventListener('change',resize);clearTimeout(timer);releasePdf();}});
  observer.observe(host,{childList:true});if(host.parentNode)observer.observe(host.parentNode,{childList:true});
  function bindForm(form,initial=null){
-  const f=s=>form.querySelector(s),body=f('[data-rx-body]'),submit=f('[type=submit]'),status=f('[data-rx-status]'),bar=f('.ssl-rx-toolbar');
+  const f=s=>form.querySelector(s),body=f('[data-rx-body]'),submit=initial?f('[type=submit]'):$('[form="ssl-new-form"]'),clear=initial?null:$('[data-rx-clear]'),status=f('[data-rx-status]'),bar=f('.ssl-rx-toolbar');
   let selected=initial,selection=null,busy=false,patientSeq=0,searchTimer,searchSeq=0;
   function note(s,error=false){status.textContent=s;status.classList.toggle('error',error);}
   function saveSelection(){const s=getSelection();if(s?.rangeCount&&body.contains(s.anchorNode)&&body.contains(s.focusNode))selection=s.getRangeAt(0).cloneRange();}
@@ -139,22 +139,35 @@ async function show(context){
   async function selectPatient(id){const ticket=++patientSeq;selected=null;update();if(!id)return;
    try{const p=await api('/recetas/pacientes/'+id+'/datos');if(!live()||ticket!==patientSeq||!form.isConnected)return;selected=p;note(p.edad?'':'Registra la fecha de nacimiento en el expediente para crear la receta.',!p.edad);update();}catch(e){note(e.message,true);}
   }
-  const select=f('[data-rx-patient]'),search=f('[data-rx-search]');
-  if(select){
-   async function findPatients(){const ticket=++searchSeq;try{const d=await api('/pacientes?'+new URLSearchParams({buscar:search.value.trim(),pagina:'1',limite:'30'}));if(!live()||ticket!==searchSeq)return;
-    const prior=selected?String(selected.idPaciente):'';select.replaceChildren(new Option('Selecciona un paciente',''));for(const p of d.items||[])select.add(new Option((p.nombreCompleto||'Paciente')+' · '+(p.numeroExpediente||'Sin expediente'),p.idPaciente));
-    if(prior&&!Array.from(select.options).some(o=>o.value===prior))select.add(new Option(selected.paciente,prior));select.value=prior;
-   }catch(e){note(e.message,true);}}
-   search.oninput=()=>{clearTimeout(searchTimer);searchSeq++;searchTimer=setTimeout(findPatients,250);};select.onchange=()=>selectPatient(select.value);findPatients();
+  const search=f('[data-rx-search]'),pop=f('[data-rx-options]'),toggle=f('[data-rx-toggle]');
+  if(search){
+   let results=[],active=-1;
+   function close(){searchSeq++;clearTimeout(searchTimer);pop.hidden=true;search.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');search.removeAttribute('aria-activedescendant');active=-1;}
+   function highlight(i){active=i;for(const [n,b] of [...pop.querySelectorAll('[role=option]')].entries())b.setAttribute('aria-selected',String(n===i));const el=pop.querySelector('[aria-selected=true]');if(el){search.setAttribute('aria-activedescendant',el.id);el.scrollIntoView({block:'nearest'});}else search.removeAttribute('aria-activedescendant');}
+   function choose(i){const p=results[i];if(!p)return;search.value=p.nombreCompleto||'Paciente';close();selectPatient(p.idPaciente);}
+   async function findPatients(all=false){
+    const ticket=++searchSeq;pop.hidden=false;search.setAttribute('aria-expanded','true');toggle.setAttribute('aria-expanded','true');
+    pop.textContent='Consultando pacientes…';active=-1;results=[];
+    try{const d=await api('/pacientes?'+new URLSearchParams({buscar:all?'':search.value.trim(),pagina:'1',limite:'30'}));if(!live()||ticket!==searchSeq||!form.isConnected)return;
+     results=(d.items||[]).filter(p=>Number.isSafeInteger(Number(p.idPaciente))&&Number(p.idPaciente)>0);pop.replaceChildren();
+     for(const [i,p] of results.entries()){const b=document.createElement('button');b.type='button';b.id=pop.id+'-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.tabIndex=-1;const name=document.createElement('span');name.textContent=p.nombreCompleto||'Paciente';const sub=document.createElement('small');sub.textContent=p.numeroExpediente||'Sin expediente';b.append(name,sub);b.onpointerdown=e=>e.preventDefault();b.onclick=()=>choose(i);pop.append(b);}
+     if(!results.length)pop.textContent='No se encontraron pacientes.';
+    }catch(e){if(ticket===searchSeq)pop.textContent=e.message;}
+   }
+   search.onfocus=()=>{if(!busy)findPatients(Boolean(selected));};
+   search.onblur=close;
+   search.oninput=()=>{selected=null;patientSeq++;searchSeq++;clearTimeout(searchTimer);update();searchTimer=setTimeout(()=>findPatients(),250);};
+   toggle.onpointerdown=e=>e.preventDefault();toggle.onclick=()=>{if(busy)return;if(!pop.hidden)close();else{search.focus();findPatients(true);}};
+   search.onkeydown=e=>{if(e.key==='Escape'&&!pop.hidden){e.preventDefault();e.stopPropagation();close();}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(pop.hidden)findPatients(true);else if(results.length)highlight(e.key==='ArrowDown'?Math.min(active+1,results.length-1):Math.max(0,active-1));}else if(e.key==='Enter'&&!pop.hidden){e.preventDefault();if(active>=0)choose(active);}else if(e.key==='Tab')close();};
   }else if(!initial&&fixed)selectPatient(patientId);
   if(initial){f('[name=diagnostico]').value=initial.diagnostico||'';f('[name=profesional]').value=initial.profesional||'';f('[name=cedula]').value=initial.cedula||'';fill(body,initial.blocks,true);}
-  f('[data-rx-clear]')?.addEventListener('click',()=>{if(busy||!confirm('¿Limpiar la receta actual?'))return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;note('');update();});
+  clear?.addEventListener('click',()=>{if(busy||!confirm('¿Limpiar la receta actual?'))return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;note('');update();});
   f('[data-rx-cancel]')?.addEventListener('click',()=>closeEdit());
   f('[data-rx-pdf]').onclick=async()=>{try{await openPdf(initial?'/recetas/'+initial.idReceta+'/preview':'/recetas/pacientes/'+selected.idPaciente+'/preview','vista-previa',payload());}catch(e){note(e.message,true);}};
   form.onsubmit=async e=>{
    e.preventDefault();update();if(busy||submit.disabled||!form.reportValidity())return;
-   const data=payload(),id=selected.idPaciente;busy=true;const label=submit.textContent;submit.textContent='Guardando…';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);update();
-   let saved=null;
+   const data=payload(),id=selected.idPaciente;busy=true;const label=submit.textContent;submit.textContent='Guardando…';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select'),clear].filter(x=>x&&!x.disabled);controls.forEach(x=>x.disabled=true);update();
+   submit.disabled=true;let saved=null;
    try{saved=await api(initial?'/recetas/'+initial.idReceta:'/recetas/pacientes/'+id,{method:initial?'PUT':'POST',body:JSON.stringify(data)});}
    catch(e){note(e.message,true);}
    finally{busy=false;controls.forEach(x=>x.disabled=false);body.contentEditable='true';submit.textContent=label;update();}
