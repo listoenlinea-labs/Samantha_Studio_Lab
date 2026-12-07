@@ -53,6 +53,12 @@ router.post('/pacientes/:id/preview',run(async(req,res)=>{
  const d=await documentData(req,res,req.params.id);if(!d)return;
  res.type('application/pdf').end(await pdfOf({...d,folio:'VISTA PREVIA'}));
 }));
+router.post('/:id/preview',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
+ const r=await detail(req.params.id);if(!r)return fail(res,404,'Receta no encontrada.');
+ const d=await documentData(req,res,r.idPaciente,r);if(!d)return;
+ res.type('application/pdf').end(await pdfOf({...d,folio:r.folio}));
+}));
 router.get('/:id',run(async(req,res)=>{
  if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
  const r=await detail(req.params.id);if(!r)return fail(res,404,'Receta no encontrada.');

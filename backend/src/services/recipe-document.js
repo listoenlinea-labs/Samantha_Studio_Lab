@@ -58,7 +58,7 @@ function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula}
    doc.font('Helvetica').fontSize(8).fillColor('#78658a').text('CONSULTORIO DENTAL  /  RECETA CLÍNICA',73,46,{lineBreak:false});
    doc.restore();doc.x=x;doc.y=y;
   }
-  head();doc.on('pageAdded',head);
+  // El encabezado se dibuja al final sobre cada página, sin cambiar el estilo durante el salto automático.
   const dateLabel=fecha.split('-').reverse().join('/');
   function field(label,value){doc.font('Helvetica-Bold').fontSize(9).fillColor(purple).text(label+'  ',{continued:true});doc.font('Helvetica').fillColor(ink).text(value||'—',{width:w});doc.moveDown(.22);}
   field('Paciente',paciente);field('Edad',edad);field('Fecha',dateLabel);field('Folio',folio);
@@ -79,7 +79,7 @@ function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula}
   doc.font('Helvetica').fontSize(8).fillColor(ink).text(cedula?'Cédula profesional: '+cedula:'Cédula profesional: __________________');
   const range=doc.bufferedPageRange();
   for(let i=0;i<range.count;i++){
-   doc.switchToPage(range.start+i);const bottom=doc.page.margins.bottom;doc.page.margins.bottom=0;
+   doc.switchToPage(range.start+i);head();const bottom=doc.page.margins.bottom;doc.page.margins.bottom=0;
    doc.font('Helvetica').fontSize(7).fillColor('#78658a').text('Revisar y firmar antes de entregar.  •  '+(i+1)+' / '+range.count,34,doc.page.height-24,{width:w,align:'center',lineBreak:false});doc.page.margins.bottom=bottom;
   }
   doc.end();

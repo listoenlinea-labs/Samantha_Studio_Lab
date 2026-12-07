@@ -7,7 +7,7 @@ const trash='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 const day=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');};
 const dateLabel=v=>String(v||'').slice(0,10).split('-').reverse().join('/');
 const savedDate=r=>r.fecha?dateLabel(r.fecha):r.creadoAt?new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',dateStyle:'short'}).format(new Date(r.creadoAt)):'—';
-const ageAt=(birth,today)=>{const b=String(birth||'').split('-').map(Number),r=today.split('-').map(Number);if(b.length!==3||!b.every(Number.isFinite))return '';const days=(Date.UTC(r[0],r[1]-1,r[2])-Date.UTC(b[0],b[1]-1,b[2]))/86400000;if(days<0)return '';const m=(r[0]-b[0])*12+r[1]-b[1]-(r[2]<b[2]?1:0);if(m<1)return days+' '+(days===1?'día':'días');if(m<12)return m+' '+(m===1?'mes':'meses');const y=Math.floor(m/12);return y+' '+(y===1?'año':'años');};
+const ageAt=(birth,today)=>{const b=String(birth||'').split('-').map(Number),r=today.split('-').map(Number);if(b.length!==3||!b.every(Number.isFinite)||!birth)return '';const dt=new Date(Date.UTC(b[0],b[1]-1,b[2]));if(dt.getUTCFullYear()!==b[0]||dt.getUTCMonth()+1!==b[1]||dt.getUTCDate()!==b[2])return '';const days=(Date.UTC(r[0],r[1]-1,r[2])-Date.UTC(b[0],b[1]-1,b[2]))/86400000;if(days<0)return '';const m=(r[0]-b[0])*12+r[1]-b[1]-(r[2]<b[2]?1:0);if(m<1)return days+' '+(days===1?'día':'días');if(m<12)return m+' '+(m===1?'mes':'meses');const y=Math.floor(m/12);return y+' '+(y===1?'año':'años');};
 const base={bold:false,italic:false,underline:false,size:11,color:colors[0]};
 function styleOf(n,editor){
  const s=getComputedStyle(n);let underline=false;
@@ -121,7 +121,7 @@ async function show(context){
   bar.addEventListener('pointerdown',e=>{saveSelection();if(e.target.closest('button'))e.preventDefault();});
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-command]');if(b)command(b.dataset.command,b.dataset.value);});
   f('[data-rx-size]').onchange=e=>command('fontSize',e.target.value);
-  body.addEventListener('keyup',toolbarState);body.addEventListener('mouseup',toolbarState);
+  body.addEventListener('keyup',toolbarState);body.addEventListener('mouseup',toolbarState);body.addEventListener('touchend',saveSelection);
   body.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain').slice(0,Math.max(0,12000-body.textContent.length)));update();});
   function update(){
    const today=day();f('[data-rx-date]').value=today;f('[data-rx-age]').value=selected?ageAt(selected.nacimiento,today):'';
