@@ -7,3 +7,24 @@ body[data-page="recetas"] .app-main>.content{width:100%!important;max-width:none
 @container ssl-rx-layout (max-width:880px){.ssl-rx-workspace{grid-template-columns:minmax(0,1fr)}.ssl-rx-history{grid-row:2}.ssl-rx-composer{grid-row:1}}@container ssl-rx-layout (min-width:881px){.ssl-rx-composer,.ssl-rx-history{grid-row:auto}}@container ssl-rx-composer (max-width:650px){.ssl-rx-grid{grid-template-columns:minmax(0,1fr)}.ssl-rx-composer .ssl-rx-composer-header{flex-wrap:wrap;padding:17px}.ssl-rx-composer-actions{width:100%;flex-wrap:wrap}.ssl-rx-composer-actions button{flex:1}.ssl-rx-form{padding:17px}.ssl-rx-rich [contenteditable]{min-height:240px}}@container ssl-rx-composer (max-width:440px){.ssl-rx-fields{grid-template-columns:minmax(0,1fr)}.ssl-rx-composer-footer{flex-wrap:wrap}}@media(max-width:760px){body[data-page="recetas"] .app-main>.content{padding:14px 12px 32px!important}.ssl-rx-history{padding:14px}.ssl-rx-panel h2{font-size:20px}}
 
 .ssl-rx-workspace .ssl-rx-lov-control button[aria-expanded=true] svg{transform:rotate(180deg)}.ssl-rx-lov-pop{font-size:12px;color:#807087}.ssl-rx-workspace .ssl-rx-composer-actions .ssl-rx-primary{min-height:41px;padding:9px 17px}.ssl-rx-workspace .ssl-rx-toolbar .ssl-rx-swatch{min-height:24px;width:24px;height:24px;min-width:24px;border-radius:50%}
+
+/* Confirmaciones de recetas: diseño de Yerena adaptado a la paleta lavanda. */
+.ssl-rx-confirm{box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #e5dcec;border-radius:22px;background:#fff;color:#342b40;overflow:auto;box-shadow:0 24px 80px #392b4650}
+.ssl-rx-confirm::backdrop{background:#392b4659;backdrop-filter:blur(3px)}
+.ssl-rx-confirm-inner{position:relative;display:grid;justify-items:center;gap:13px;padding:28px 25px 24px;text-align:center}
+.ssl-rx-workspace .ssl-rx-confirm-close{position:absolute;top:12px;right:12px;width:36px;height:36px;min-height:36px;display:grid;place-items:center;border-radius:50%;font-size:22px;line-height:1;padding:0;background:#f7f2fa;color:#695080}
+.ssl-rx-confirm-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:#f0e6f7;color:#806398}
+.ssl-rx-confirm[data-kind="warning"] .ssl-rx-confirm-icon{background:#fbf1e2;color:#94682d}
+.ssl-rx-confirm[data-kind="danger"] .ssl-rx-confirm-icon{background:#fff0f3;color:#a43860}
+.ssl-rx-confirm h2{font:400 23px/1.25 Georgia,serif;margin:0;color:#695080}
+.ssl-rx-confirm p{font-size:14px;line-height:1.65;color:#807087;margin:0;overflow-wrap:anywhere}
+.ssl-rx-confirm-actions{display:flex;width:100%;gap:10px;margin-top:8px;justify-content:center}
+.ssl-rx-workspace .ssl-rx-confirm-actions button{flex:1;min-width:0;min-height:44px;white-space:normal;line-height:1.35;padding:10px 12px;font-size:13px}
+.ssl-rx-workspace .ssl-rx-confirm[data-kind="danger"] [data-rx-confirm-accept]{background:#a43860;border-color:#a43860;color:#fff}
+.ssl-rx-confirm button:focus-visible{outline:2px solid #806398;outline-offset:3px}
+ /* Vista HTML: margen proporcional al ancho de la hoja A5 (210 mm). */
+.ssl-rx-paper{container-type:inline-size}
+.ssl-rx-paper hr{margin-top:calc(12px + 2.381cqw);margin-bottom:12px}
+@supports not (width:1cqw){.ssl-rx-paper hr{margin-top:24px}}
+@media(max-width:420px){.ssl-rx-confirm-inner{padding:25px 17px 18px}.ssl-rx-confirm-actions{flex-wrap:wrap}.ssl-rx-workspace .ssl-rx-confirm-actions button{flex:1 1 130px}}
+@media(prefers-reduced-motion:no-preference){.ssl-rx-confirm[open]{animation:ssl-rx-confirm-in .18s ease-out}@keyframes ssl-rx-confirm-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}}

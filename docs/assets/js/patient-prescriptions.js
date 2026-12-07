@@ -64,13 +64,40 @@ function composer(key,fixed){
  '<section class="ssl-rx-preview"><div class="ssl-rx-preview-head"><div><h3>Vista previa de la receta</h3><p>Formato horizontal</p></div><button type="button" data-rx-pdf>Actualizar</button></div><div class="ssl-rx-paper"><div class="ssl-rx-letter"><span>S</span><div><strong>Samantha’s Studio Lab</strong><small>CONSULTORIO DENTAL / RECETA CLÍNICA</small></div></div><div data-rx-meta></div><hr><b>Medicamentos e indicaciones</b><div data-rx-preview-body></div><div class="ssl-rx-sign" data-rx-sign></div><small class="ssl-rx-footer">Revisar y firmar antes de entregar.</small></div></section></div>'+
  '<details class="ssl-rx-professional"'+(key==='ssl-edit'?' open':'')+'><summary>Datos del profesional y cédula</summary><div class="ssl-rx-fields"><label>Nombre del profesional<input name="profesional" maxlength="160"></label><label>Cédula profesional<input name="cedula" maxlength="60"></label></div></details><div class="ssl-rx-composer-footer"><p data-rx-status role="status" class="ssl-rx-status"></p><small>Revisa y firma la receta antes de entregarla.</small></div>'+(key==='ssl-edit'?'<div class="ssl-rx-actions"><button type="button" data-rx-cancel>Cancelar</button><button type="submit" class="ssl-rx-primary" disabled>Guardar cambios y descargar PDF</button></div>':'')+'</form>';
 }
+// Confirmaciones privadas de Recetas: foco seguro, Escape y restauración del foco.
+function mountConfirmation(root){
+ const dialog=root.querySelector('[data-rx-confirm]'),cancel=dialog.querySelector('[data-rx-confirm-cancel]'),accept=dialog.querySelector('[data-rx-confirm-accept]');
+ let pending=null,opener=null;
+ function settle(value){
+  if(!pending)return;const resolve=pending,previous=opener;pending=null;opener=null;
+  if(previous?.isConnected)previous.focus({preventScroll:true});resolve(value);
+ }
+ function close(value){if(dialog.open)dialog.close(value?'accept':'cancel');}
+ dialog.addEventListener('close',()=>settle(dialog.returnValue==='accept'));
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close(false);});
+ cancel.addEventListener('click',()=>close(false));
+ dialog.querySelector('[data-rx-confirm-close]').addEventListener('click',()=>close(false));
+ accept.addEventListener('click',()=>close(true));
+ return {
+  ask({title,description,action,kind='neutral',cancelLabel='Cancelar'}){
+   if(pending||!dialog.isConnected)return Promise.resolve(false);
+   dialog.querySelector('[data-rx-confirm-title]').textContent=title;
+   dialog.querySelector('[data-rx-confirm-description]').textContent=description;
+   accept.textContent=action;cancel.textContent=cancelLabel;dialog.dataset.kind=kind;dialog.returnValue='';opener=document.activeElement;
+   return new Promise(resolve=>{pending=resolve;try{dialog.showModal();cancel.focus({preventScroll:true});}catch{settle(false);}});
+  },
+  dispose(){if(dialog.open)dialog.close('cancel');settle(false);}
+ };
+}
 async function show(context){
  const {api,patientId,API_URL}=context,host=context.host||document.getElementById('phView');if(!host)return;
  const fixed=Boolean(patientId);
  host.innerHTML='<div class="ssl-rx-workspace"><aside class="ssl-rx-panel ssl-rx-history"><header><div><h2>Recetas guardadas</h2><p class="ssl-rx-note">Consulta, imprime y edita recetas anteriores.</p></div><span data-rx-count>0</span></header><label>Buscar recetas<span class="ssl-rx-search-control"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" data-rx-filter placeholder="Buscar receta o folio…"></span></label><div data-rx-list></div><div class="ssl-rx-pages"><button type="button" data-rx-prev>‹ Anterior</button><small data-rx-page>1 / 1</small><button type="button" data-rx-next>Siguiente ›</button></div></aside><section class="ssl-rx-panel ssl-rx-composer"><header class="ssl-rx-composer-header"><div><small>NUEVO DOCUMENTO</small><h2>Redactar receta</h2><p class="ssl-rx-note">Escribe los medicamentos, dosis e indicaciones de la receta.</p></div><div class="ssl-rx-composer-actions"><button type="button" data-rx-clear>Limpiar</button><button type="submit" form="ssl-new-form" class="ssl-rx-primary" disabled>Guardar y descargar PDF</button></div></header>'+composer('ssl-new',fixed)+'</section>'+
  '<dialog class="ssl-rx-modal" data-rx-edit><header><h2>Editar receta</h2><button type="button" class="ssl-rx-close" data-rx-close aria-label="Cerrar edición">×</button></header><div data-rx-edit-content></div></dialog>'+
- '<dialog class="ssl-rx-modal ssl-rx-pdfmodal" data-rx-view><header><h2>Vista previa de receta</h2><button type="button" class="ssl-rx-close" data-rx-close-pdf aria-label="Cerrar PDF">×</button></header><div class="ssl-rx-actions"><button type="button" data-rx-print>Imprimir</button><a data-rx-download>Descargar PDF</a></div><iframe title="Vista previa de receta PDF"></iframe></dialog></div>';
+ '<dialog class="ssl-rx-modal ssl-rx-pdfmodal" data-rx-view><header><h2>Vista previa de receta</h2><button type="button" class="ssl-rx-close" data-rx-close-pdf aria-label="Cerrar PDF">×</button></header><div class="ssl-rx-actions"><button type="button" data-rx-print>Imprimir</button><a data-rx-download>Descargar PDF</a></div><iframe title="Vista previa de receta PDF"></iframe></dialog>'+
+ '<dialog class="ssl-rx-confirm" data-rx-confirm aria-labelledby="ssl-rx-confirm-title" aria-describedby="ssl-rx-confirm-description"><div class="ssl-rx-confirm-inner"><button type="button" class="ssl-rx-confirm-close" data-rx-confirm-close aria-label="Cerrar confirmación">×</button><span class="ssl-rx-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></span><h2 id="ssl-rx-confirm-title" data-rx-confirm-title></h2><p id="ssl-rx-confirm-description" data-rx-confirm-description></p><div class="ssl-rx-confirm-actions"><button type="button" data-rx-confirm-cancel autofocus>Cancelar</button><button type="button" class="ssl-rx-primary" data-rx-confirm-accept></button></div></div></dialog></div>';
  const root=host.querySelector('.ssl-rx-workspace'),$=s=>root.querySelector(s),live=()=>host.contains(root)&&root.isConnected;
+ const confirmation=mountConfirmation(root);
  const list=$('[data-rx-list]'),filter=$('[data-rx-filter]'),edit=$('[data-rx-edit]'),viewer=$('[data-rx-view]'),frame=viewer.querySelector('iframe');
  let page=1,pages=1,seq=0,timer,editForm=null,pdfUrl=null,pdfSeq=0,editingLoading=false;
  const media=matchMedia('(max-width:760px)');
@@ -100,7 +127,7 @@ async function show(context){
    list.onclick=async e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;const r=data.items.find(x=>String(x.idReceta)===b.dataset.id);if(!r)return;b.disabled=true;
     try{if(b.dataset.action==='view'||b.dataset.action==='print')await openPdf('/recetas/'+r.idReceta+'/pdf',r.folio,null,b.dataset.action==='print');
     else if(b.dataset.action==='edit')await openEdit(r);
-    else if(confirm('¿Eliminar la receta '+r.folio+' de este expediente?')){await api('/recetas/'+r.idReceta,{method:'DELETE'});await load();notify('Receta eliminada.');}}
+    else if(await confirmation.ask({title:'¿Eliminar receta?',description:'La receta '+r.folio+' se eliminará del expediente y del historial.',action:'Eliminar receta',kind:'danger'})&&live()){await api('/recetas/'+r.idReceta,{method:'DELETE'});await load();notify('Receta eliminada.');}}
     catch(err){notify(err.message,true);}finally{b.disabled=false;}
    };
    $('[data-rx-prev]').disabled=page<=1;$('[data-rx-next]').disabled=page>=pages;
@@ -109,7 +136,7 @@ async function show(context){
  filter.oninput=()=>{page=1;seq++;clearTimeout(timer);timer=setTimeout(load,250);};
  $('[data-rx-prev]').onclick=()=>{if(page>1){page--;load();}};$('[data-rx-next]').onclick=()=>{if(page<pages){page++;load();}};
  const resize=()=>{page=1;load();};media.addEventListener('change',resize);
- const observer=new MutationObserver(()=>{if(!live()){observer.disconnect();media.removeEventListener('change',resize);clearTimeout(timer);releasePdf();}});
+ const observer=new MutationObserver(()=>{if(!live()){observer.disconnect();media.removeEventListener('change',resize);clearTimeout(timer);confirmation.dispose();releasePdf();}});
  observer.observe(host,{childList:true});if(host.parentNode)observer.observe(host.parentNode,{childList:true});
  function bindForm(form,initial=null){
   const f=s=>form.querySelector(s),body=f('[data-rx-body]'),submit=initial?f('[type=submit]'):$('[form="ssl-new-form"]'),clear=initial?null:$('[data-rx-clear]'),status=f('[data-rx-status]'),bar=f('.ssl-rx-toolbar');
@@ -175,7 +202,7 @@ async function show(context){
   dxToggle.onpointerdown=e=>e.preventDefault();dxToggle.onclick=()=>{if(!dxPop.hidden)closeDx();else{dx.focus();showDx(true);}};
   dx.onkeydown=e=>{if(e.key==='Escape'&&!dxPop.hidden){e.preventDefault();e.stopPropagation();closeDx();}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(dxPop.hidden)showDx(true);else if(dxItems.length)markDx(e.key==='ArrowDown'?Math.min(dxActive+1,dxItems.length-1):Math.max(0,dxActive-1));}else if(e.key==='Enter'&&!dxPop.hidden){e.preventDefault();if(dxActive>=0)chooseDx(dxActive);else closeDx();}};
   if(initial){f('[name=diagnostico]').value=initial.diagnostico||'';f('[name=profesional]').value=initial.profesional||'';f('[name=cedula]').value=initial.cedula||'';fill(body,initial.blocks,true);}
-  clear?.addEventListener('click',()=>{if(busy||!confirm('¿Limpiar la receta actual?'))return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;if(search){search.value='';selected=null;patientSeq++;searchSeq++;clearTimeout(searchTimer);pop.hidden=true;search.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');}closeDx();note('');update();});
+  clear?.addEventListener('click',async()=>{if(busy)return;if(!await confirmation.ask({title:'¿Limpiar receta?',description:'Se borrarán los datos y las indicaciones del borrador actual. Las recetas guardadas no se modificarán.',action:'Limpiar receta',kind:'warning'})||busy||!live()||!form.isConnected)return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;if(search){search.value='';selected=null;patientSeq++;searchSeq++;clearTimeout(searchTimer);pop.hidden=true;search.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');}closeDx();note('');update();});
   f('[data-rx-cancel]')?.addEventListener('click',()=>closeEdit());
   f('[data-rx-pdf]').onclick=async()=>{try{await openPdf(initial?'/recetas/'+initial.idReceta+'/preview':'/recetas/pacientes/'+selected.idPaciente+'/preview','vista-previa',payload());}catch(e){note(e.message,true);}};
   form.onsubmit=async e=>{
@@ -199,7 +226,11 @@ async function show(context){
    editForm=bindForm(content.querySelector('form'),data);edit.showModal();
   }finally{editingLoading=false;}
  }
- function closeEdit(){if(editForm?.isBusy())return;if(confirm('¿Cerrar la edición sin guardar los cambios?'))edit.close();}
+ async function closeEdit(){
+  if(!edit.open||editForm?.isBusy())return;const current=editForm;
+  const accepted=await confirmation.ask({title:'¿Salir sin guardar?',description:'Los cambios que hayas realizado en esta receta no se guardarán. Puedes continuar editando o salir sin guardar.',action:'Salir sin guardar',cancelLabel:'Seguir editando',kind:'warning'});
+  if(accepted&&live()&&edit.open&&editForm===current&&!current?.isBusy())edit.close();
+ }
  edit.addEventListener('cancel',e=>{e.preventDefault();closeEdit();});$('[data-rx-close]').onclick=closeEdit;edit.addEventListener('close',()=>{editForm=null;$('[data-rx-edit-content]').replaceChildren();});
  bindForm($('.ssl-rx-composer form'));load();
 }

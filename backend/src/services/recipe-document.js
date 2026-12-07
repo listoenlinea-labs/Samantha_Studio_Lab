@@ -3,6 +3,8 @@ const PDFDocument=require('pdfkit');
 const MAX_CHARS=12000;
 const COLORS=['#342b40','#695080','#a43860','#a35a20','#167451','#265bb0','#a982af'];
 const SIZES=[9,11,14,17];
+// 5 mm adicionales, expresados en puntos PDF, igual que el ajuste de Yerena.
+const BODY_GAP_PT=5*72/25.4;
 const clean=v=>String(v??'').trim();
 function mexicoDay(d=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
@@ -63,6 +65,9 @@ function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula}
   function field(label,value){doc.font('Helvetica-Bold').fontSize(9).fillColor(purple).text(label+'  ',{continued:true});doc.font('Helvetica').fillColor(ink).text(value||'—',{width:w});doc.moveDown(.22);}
   field('Paciente',paciente);field('Edad',edad);field('Fecha',dateLabel);field('Folio',folio);
   if(diagnostico)field('Diagnóstico',diagnostico);
+  // Reservar el margen y el encabezado de indicaciones juntos si la cabecera ocupa más espacio.
+  if(doc.y+BODY_GAP_PT+42>doc.page.height-doc.page.margins.bottom)doc.addPage();
+  doc.y+=BODY_GAP_PT;
   doc.moveDown(.35);doc.strokeColor('#e4d7eb').lineWidth(.8).moveTo(34,doc.y).lineTo(34+w,doc.y).stroke();doc.moveDown(.65);
   doc.font('Helvetica-Bold').fontSize(11).fillColor(purple).text('Medicamentos e indicaciones');doc.moveDown(.5);
   for(const block of blocks){
@@ -85,4 +90,4 @@ function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula}
   doc.end();
  });
 }
-module.exports={mexicoDay,ageAt,plainBlocks,normalize,pdfOf,COLORS,SIZES};
+module.exports={mexicoDay,ageAt,plainBlocks,normalize,pdfOf,COLORS,SIZES,BODY_GAP_PT};
