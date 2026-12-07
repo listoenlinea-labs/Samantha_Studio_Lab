@@ -110,9 +110,10 @@ function mountSignature(root,api,live,onChange){
  pad.onpointermove=e=>{if(pointer!==e.pointerId||busy)return;e.preventDefault();const p=point(e),last=strokes.at(-1).at(-1);if(strokes.flat().length<5000&&Math.hypot(p[0]-last[0],p[1]-last[1])>=.0015){strokes.at(-1).push(p);render();}};
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(pointer===e.pointerId){pointer=null;render();}});
  $('undo').onclick=()=>{if(!busy){strokes.pop();render();}};$('clear').onclick=()=>{if(!busy){strokes=[];render();}};consent.onchange=render;
+ for(const input of [name,license])input.addEventListener('input',()=>{strokes=[];consent.checked=false;pointer=null;render();});
  function close(){if(!busy&&dialog.open)dialog.close();}
  $('close').onclick=close;$('cancel').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{key.value='';strokes=[];consent.checked=false;pointer=null;});
- async function load(){try{const data=await api('/recetas/firma');if(!live())return;active=data.firma;ready=true;onChange();}catch(e){ready=false;if(live())onChange(e.message);}}
+ async function load(){try{const data=await api('/recetas/firma');if(!live())return;const changed=active?.version!==data.firma?.version;active=data.firma;ready=true;onChange(null,changed);}catch(e){ready=false;if(live())onChange(e.message);}}
  $('open').onclick=async()=>{if(busy||dialog.open)return;await load();if(!live()||dialog.open)return;const form=root.querySelector('.ssl-rx-composer form');name.value=active?.profesional||form.querySelector('[name=profesional]').value;license.value=active?.cedula||form.querySelector('[name=cedula]').value;key.value='';strokes=active?active.strokes.map(l=>l.map(p=>[...p])):[];consent.checked=false;status(active?'Firma activa. Puedes bloquearla al terminar.':'Registra tu firma o activa una existente con tu clave personal.');render();dialog.showModal();};
  async function submit(mode){
   if(busy)return;busy=true;render();status('Procesando…');
@@ -135,7 +136,7 @@ async function show(context){
  const confirmation=mountConfirmation(root);
  const list=$('[data-rx-list]'),filter=$('[data-rx-filter]'),edit=$('[data-rx-edit]'),viewer=$('[data-rx-view]'),frame=viewer.querySelector('iframe');
  let page=1,pages=1,seq=0,timer,editForm=null,pdfUrl=null,pdfSeq=0,editingLoading=false,newForm=null;
- const signature=mountSignature(root,api,live,error=>{if(error){newForm?.update();editForm?.update();notify(error,true);return;}newForm?.applySignature();editForm?.update();});
+ const signature=mountSignature(root,api,live,(error,changed=true)=>{if(error){newForm?.update();editForm?.update();notify(error,true);return;}if(changed)newForm?.applySignature();else newForm?.update();editForm?.update();});
  const media=matchMedia('(max-width:760px)');
  function notify(s,error=false){if(context.notify)context.notify(s,error);else{const n=$('.ssl-rx-composer [data-rx-status]');if(n){n.textContent=s;n.classList.toggle('error',error);}}}
  async function pdfBlob(path,payload){

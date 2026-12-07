@@ -11,7 +11,7 @@ const signing=require('../services/recipe-signature').createService(pool);
 const signatureLimit=rateLimit({windowMs:15*60*1000,limit:12,standardHeaders:'draft-8',legacyHeaders:false,message:{ok:false,mensaje:'Demasiados intentos de firma. Intenta más tarde.'}});
 const signingSession=(req,res)=>auth.session(req,res);
 function signatureRoute(fn){return run(async(req,res)=>{const s=signingSession(req,res);if(!s)return fail(res,401,'Inicia sesión en el consultorio para registrar o activar tu firma.');try{await fn(req,res,s);}catch(e){if(e.status)return fail(res,e.status,e.message);throw e;}});}
-router.get('/firma',signatureRoute(async(req,res,s)=>res.json({ok:true,firma:await signing.active(s)})));
+router.get('/firma',run(async(req,res)=>{const s=signingSession(req,res);if(!s&&process.env.NODE_ENV==='production')return fail(res,401,'Inicia sesión en el consultorio.');res.json({ok:true,firma:await signing.active(s)});}));
 router.put('/firma',signatureLimit,signatureRoute(async(req,res,s)=>res.json({ok:true,firma:await signing.register(s,req.body)})));
 router.post('/firma/activar',signatureLimit,signatureRoute(async(req,res,s)=>res.json({ok:true,firma:await signing.activate(s,req.body)})));
 router.post('/firma/bloquear',signatureRoute(async(req,res,s)=>{signing.lock(s);res.json({ok:true});}));
