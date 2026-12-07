@@ -2023,9 +2023,10 @@
     };
     document.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-appointment-delete]');
-      if (!button) return;
+      if (!button || button.disabled) return;
       const id = Number(button.dataset.appointmentDelete);
-      if (!window.confirm('¿Eliminar esta cita de la agenda? Se conservará como cancelada en el historial del paciente.')) return;
+      const accepted=await window.SSLDialogs.ask({title:'¿Eliminar cita?',description:'La cita se conservará como cancelada en el historial del paciente.',action:'Eliminar cita',kind:'danger'});
+      if(!accepted||!button.isConnected||button.disabled||Number(button.dataset.appointmentDelete)!==id||!document.getElementById('modalBackdrop')?.classList.contains('open'))return;
       button.disabled = true;
       try {
         const response = await fetch(`${clinicApi}/clinica/citas/${id}`, { method: 'DELETE' });
