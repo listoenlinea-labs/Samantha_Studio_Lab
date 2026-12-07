@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS recetas_firmas (cedula VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, profesional VARCHAR(160) NOT NULL, trazos MEDIUMTEXT NOT NULL, clave_hash VARCHAR(170) NOT NULL, version CHAR(64) NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Columnas firma_cedula y firma_version: creación idempotente en ensure-schema.js.

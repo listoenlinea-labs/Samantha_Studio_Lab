@@ -102,6 +102,9 @@ async function asegurarEsquema(pool) {
     await asegurarColumna(pool,'recetas_clinicas','fecha_receta','DATE NULL');
     await asegurarColumna(pool,'recetas_clinicas','paciente_nombre','VARCHAR(255) NULL');
     await asegurarColumna(pool,'recetas_clinicas','version','INT UNSIGNED NOT NULL DEFAULT 1');
+    await pool.query(`CREATE TABLE IF NOT EXISTS recetas_firmas (cedula VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY, profesional VARCHAR(160) NOT NULL, trazos MEDIUMTEXT NOT NULL, clave_hash VARCHAR(170) NOT NULL, version CHAR(64) NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    await asegurarColumna(pool,'recetas_clinicas','firma_cedula','VARCHAR(60) NULL');
+    await asegurarColumna(pool,'recetas_clinicas','firma_version','CHAR(64) NULL');
 
     // Los archivos se guardan ligados al paciente sin alterar su PK existente.
     const [pacienteKey] = await pool.query(
