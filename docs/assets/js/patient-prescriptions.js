@@ -1,96 +1,185 @@
-/* Recetas de Samantha: editor libre, historial y PDF privados, sin datos de demostración. */
+/* Editor compartido entre Recetas PDF y el expediente clínico. */
 (function(){
- 'use strict';
- let currentPdfUrl=null;
- function text(value){return String(value==null?'':value);}
- function renderError(message){const view=document.getElementById('phView');if(view)view.textContent=message;}
- async function show(context){
-  const {api,patientId,escapeHtml:esc,notify,formatDate,API_URL}=context;
-  const view=document.getElementById('phView');
-  if(currentPdfUrl){URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=null;}
-  view.innerHTML='<section class="ph-card ph-loading">Consultando recetas…</section>';
-  let items;
-  try{items=(await api('/recetas/pacientes/'+patientId)).items||[]}
-  catch(e){renderError('No se pudieron cargar las recetas: '+e.message);return}
-  const card=items.map(function(r){
-    const id=Number(r.idReceta);
-    return '<article><strong>'+esc(r.titulo)+'</strong><small>'+esc(r.folio)+' · '+esc(formatDate(r.creadoAt))+'</small>'+
-    '<div class="actions"><button type="button" data-rx-view="'+id+'">Ver PDF</button>'+
-    '<button type="button" data-rx-download="'+id+'" data-folio="'+esc(r.folio)+'">Descargar</button>'+
-    '<button type="button" class="danger" data-rx-delete="'+id+'">Eliminar</button></div></article>';
-  }).join('');
-  view.innerHTML='<div class="ph-prescription-workspace">'+
-   '<section class="ph-card ph-prescription-list"><header><h2>Recetas guardadas <small>'+items.length+'</small></h2>'+
-   '<p>Documentos clínicos asociados a este paciente.</p></header>'+
-   '<div class="ph-prescription-history" id="phRxHistory">'+(card||'<p>No hay recetas guardadas para este paciente.</p>')+'</div></section>'+
-   '<section class="ph-card ph-prescription-editor"><header><h2>Redactar receta</h2><p>Escribe medicamentos, dosis e indicaciones. Al guardar se genera el PDF en MySQL.</p></header>'+
-   '<form id="phRxForm"><label for="phRxText">Contenido de la receta</label>'+
-   '<textarea id="phRxText" name="texto" maxlength="12000" required placeholder="Indicaciones, dosis, duración y cuidados…"></textarea>'+
-   '<div class="ph-history-form"><label>Nombre del profesional<input name="profesional" maxlength="160" autocomplete="off"></label>'+
-   '<label>Cédula profesional<input name="cedula" maxlength="60" autocomplete="off"></label></div>'+
-   '<small>El profesional debe revisar y firmar la prescripción antes de su uso. No se generan datos clínicos automáticamente.</small>'+
-   '<div class="ph-rx-actions"><button type="reset">Limpiar</button><button class="ph-primary" type="submit">Guardar y generar PDF</button></div></form></section></div>'+
-   '<div class="ph-prescription-preview" id="phRxPreview" hidden><section role="dialog" aria-modal="true" aria-label="Vista previa de receta">'+
-   '<div class="preview-actions"><strong>Vista previa · Receta</strong><button type="button" id="phRxPrint">Imprimir</button><button type="button" id="phRxClose">Cerrar</button></div>'+
-   '<iframe title="Vista previa PDF de receta"></iframe></section></div>';
-  async function blobFor(id){
-   const errors=window.SamanthaRequestErrors;
-   let resp;
-   try{resp=await fetch(API_URL+'/recetas/'+id+'/pdf',{credentials:'same-origin',cache:'no-store'})}
-   catch(_){throw errors.networkError()}
-   const blob=await errors.expectBlob(resp,['application/pdf']);
-   return URL.createObjectURL(blob);
-  }
-  function closePreview(){
-   const modal=document.getElementById('phRxPreview');
-   if(!modal)return;modal.hidden=true;modal.querySelector('iframe').src='about:blank';
-   if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=null;
-  }
-  async function preview(id){
-   const modal=document.getElementById('phRxPreview');
-   closePreview();currentPdfUrl=await blobFor(id);
-   modal.querySelector('iframe').src=currentPdfUrl;modal.hidden=false;
-   document.getElementById('phRxClose').focus();
-  }
-  document.getElementById('phRxClose').onclick=closePreview;
-  document.getElementById('phRxPreview').onclick=e=>{if(e.target.id==='phRxPreview')closePreview()};
-  document.getElementById('phRxPrint').onclick=()=>document.querySelector('#phRxPreview iframe').contentWindow.print();
-  document.getElementById('phRxHistory').onclick=async function(e){
-   const b=e.target.closest('button');if(!b)return;
-   try{
-    if(b.dataset.rxView){await preview(b.dataset.rxView);return;}
-    if(b.dataset.rxDownload){
-     const url=await blobFor(b.dataset.rxDownload),a=document.createElement('a');
-     a.href=url;a.download=(b.dataset.folio||'receta')+'.pdf';document.body.appendChild(a);a.click();a.remove();
-     setTimeout(()=>URL.revokeObjectURL(url),60000);return;
-    }
-    if(b.dataset.rxDelete&&confirm('¿Eliminar la receta y el PDF de este expediente?')){
-     await api('/recetas/'+b.dataset.rxDelete,{method:'DELETE'});
-     notify('Receta eliminada.');await show(context);
-    }
-   }catch(err){notify(err.message,true);}
-  };
-  document.getElementById('phRxForm').onsubmit=async function(e){
-   e.preventDefault();const form=e.currentTarget,b=form.querySelector('[type=submit]');
-   if(b.disabled)return;
-   b.disabled=true;b.textContent='Guardando…';
-   let saved;
-   try{
-    const payload=Object.fromEntries(new FormData(form));
-    saved=await api('/recetas/pacientes/'+patientId,{method:'POST',body:JSON.stringify(payload)});
-   }catch(err){
-    notify('No se confirmó el guardado de la receta: '+err.message,true);
-    b.disabled=false;b.textContent='Guardar y generar PDF';
-    return;
-   }
-   notify('Receta guardada con folio '+saved.folio);
-   try{
-    await show(context);
-    const first=document.querySelector('[data-rx-view="'+Number(saved.idReceta)+'"]');if(first)first.click();
-   }catch(err){
-    notify('La receta se guardó, pero no se pudo actualizar el historial. Vuelve a abrir Prescripciones.',true);
-   }
-  };
+'use strict';
+const colors=['#342b40','#695080','#a43860','#a35a20','#167451','#265bb0','#a982af'],sizes=[9,11,14,17];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trash='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg>';
+const day=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');};
+const dateLabel=v=>String(v||'').slice(0,10).split('-').reverse().join('/');
+const savedDate=r=>r.fecha?dateLabel(r.fecha):r.creadoAt?new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',dateStyle:'short'}).format(new Date(r.creadoAt)):'—';
+const ageAt=(birth,today)=>{const b=String(birth||'').split('-').map(Number),r=today.split('-').map(Number);if(b.length!==3||!b.every(Number.isFinite))return '';const days=(Date.UTC(r[0],r[1]-1,r[2])-Date.UTC(b[0],b[1]-1,b[2]))/86400000;if(days<0)return '';const m=(r[0]-b[0])*12+r[1]-b[1]-(r[2]<b[2]?1:0);if(m<1)return days+' '+(days===1?'día':'días');if(m<12)return m+' '+(m===1?'mes':'meses');const y=Math.floor(m/12);return y+' '+(y===1?'año':'años');};
+const base={bold:false,italic:false,underline:false,size:11,color:colors[0]};
+function styleOf(n,editor){
+ const s=getComputedStyle(n);let underline=false;
+ for(let el=n;el&&editor.contains(el);el=el.parentElement)if(getComputedStyle(el).textDecorationLine.includes('underline'))underline=true;
+ const rgb=s.color.match(/\d+/g);const hex=rgb&&rgb.length>=3?'#'+rgb.slice(0,3).map(x=>Number(x).toString(16).padStart(2,'0')).join(''):colors[0];
+ const pt=parseFloat(s.fontSize)*.75;const size=sizes.reduce((a,b)=>Math.abs(a-pt)<=Math.abs(b-pt)?a:b);
+ return {bold:Number(s.fontWeight)>=600||s.fontWeight==='bold',italic:s.fontStyle==='italic'||s.fontStyle==='oblique',underline,size,color:colors.includes(hex)?hex:colors[0]};
+}
+function blocksOf(editor){
+ const blocks=[];let line=[];
+ function flush(force=false){if(line.length||force)blocks.push(line);line=[];}
+ function add(text,style){const parts=text.replace(/\u00a0/g,' ').replace(/\r\n?/g,'\n').split('\n');parts.forEach((t,i)=>{if(i)flush(true);if(t)line.push({text:t,...style});});}
+ function walk(n){
+  if(n.nodeType===3){add(n.nodeValue,styleOf(n.parentElement,editor));return;}
+  if(n.nodeType!==1)return;const tag=n.tagName;
+  if(tag==='BR'){flush(true);return;}
+  if(tag==='UL'||tag==='OL'){flush();let index=0;for(const li of n.children){if(li.tagName!=='LI')continue;add(tag==='UL'?'• ':(++index)+'. ',base);for(const ch of li.childNodes)walk(ch);flush(true);}return;}
+  const block=['DIV','P','LI'].includes(tag)&&n!==editor;
+  if(block)flush();for(const ch of n.childNodes)walk(ch);if(block)flush();
  }
- window.SamanthaPrescriptions={render:show};
+ for(const n of editor.childNodes)walk(n);flush();
+ return blocks.length?blocks:[[]];
+}
+function span(run){const el=document.createElement('span');el.textContent=run.text;el.style.color=colors.includes(run.color)?run.color:colors[0];el.style.fontSize=(sizes.includes(run.size)?run.size:11)+'pt';el.style.fontWeight=run.bold?'700':'400';el.style.fontStyle=run.italic?'italic':'normal';el.style.textDecoration=run.underline?'underline':'none';return el;}
+function fill(target,blocks,asEditor=false){
+ target.replaceChildren();let list=null;
+ for(const block of blocks||[]){
+  const first=block[0],marker=asEditor&&first?.text.match(/^(• |\d+\. )/);
+  let row;
+  if(marker){
+   const tag=marker[0]==='• '?'UL':'OL';
+   if(!list||list.tagName!==tag){list=document.createElement(tag);target.append(list);}
+   row=document.createElement('li');list.append(row);
+   const rest=first.text.slice(marker[0].length);if(rest)row.append(span({...first,text:rest}));
+   for(const r of block.slice(1))row.append(span(r));
+  }else{
+   list=null;row=document.createElement('div');target.append(row);for(const r of block)row.append(span(r));
+  }
+  if(!row.childNodes.length)row.append(document.createElement('br'));
+ }
+}
+const diagnoses=['Caries dental','Pulpitis reversible','Pulpitis irreversible','Necrosis pulpar','Gingivitis','Periodontitis','Absceso dental','Pericoronitis','Hipersensibilidad dentinaria','Fractura dental','Bruxismo','Maloclusión','Alveolitis seca','Traumatismo dental'];
+function toolbar(){return '<div class="ssl-rx-toolbar" role="toolbar" aria-label="Formato del texto">'+
+ [['bold','<b>B</b>','Negrita'],['italic','<i>I</i>','Cursiva'],['underline','<u>U</u>','Subrayar']].map(([c,t,l])=>'<button type="button" data-command="'+c+'" aria-label="'+l+'" title="'+l+'" aria-pressed="false">'+t+'</button>').join('')+
+ '<select data-rx-size aria-label="Tamaño de texto"><option value="2">Pequeño</option><option value="3" selected>Normal</option><option value="4">Grande</option><option value="5">Muy grande</option></select>'+
+ colors.map(c=>'<button class="ssl-rx-swatch" type="button" data-command="foreColor" data-value="'+c+'" style="--swatch:'+c+'" title="Color '+c+'" aria-label="Color '+c+'"></button>').join('')+
+ '<button type="button" data-command="insertUnorderedList" title="Viñetas" aria-label="Viñetas" aria-pressed="false">•☰</button><button type="button" data-command="insertOrderedList" title="Numeración" aria-label="Numeración" aria-pressed="false">1☰</button><button type="button" data-command="removeFormat">Quitar estilo</button></div>';}
+function composer(key,fixed){
+ return '<form class="ssl-rx-form" autocomplete="off"><div class="ssl-rx-fields">'+
+ (fixed?'<label>Nombre del paciente<input data-rx-name readonly></label>':'<div class="ssl-rx-pick"><label>Buscar paciente<input data-rx-search type="search" placeholder="Nombre, teléfono o expediente"></label><label>Nombre del paciente<select data-rx-patient required><option value="">Selecciona un paciente</option></select></label></div>')+
+ '<label>Fecha<input data-rx-date type="date" readonly></label><label>Edad<input data-rx-age readonly placeholder="Edad calculada"></label><label>Diagnóstico (opcional)<input name="diagnostico" list="'+key+'-dx" maxlength="150" placeholder="Selecciona o escribe"><datalist id="'+key+'-dx">'+diagnoses.map(d=>'<option value="'+esc(d)+'"></option>').join('')+'</datalist></label>'+
+ '<label>Nombre del profesional<input name="profesional" maxlength="160"></label><label>Cédula profesional<input name="cedula" maxlength="60"></label></div>'+
+ '<div class="ssl-rx-grid"><div><label class="ssl-rx-label">Medicamentos e indicaciones</label><div class="ssl-rx-rich">'+toolbar()+'<div data-rx-body contenteditable="true" role="textbox" aria-label="Medicamentos e indicaciones" aria-multiline="true" data-placeholder="Escribe los medicamentos, dosis e indicaciones…"></div></div></div>'+
+ '<section class="ssl-rx-preview"><div class="ssl-rx-preview-head"><h3>Vista previa de la receta</h3><button type="button" data-rx-pdf>Actualizar PDF</button></div><div class="ssl-rx-paper"><div class="ssl-rx-letter"><span>S</span><div><strong>Samantha’s Studio Lab</strong><small>CONSULTORIO DENTAL / RECETA CLÍNICA</small></div></div><div data-rx-meta></div><hr><b>Medicamentos e indicaciones</b><div data-rx-preview-body></div><div class="ssl-rx-sign" data-rx-sign></div><small class="ssl-rx-footer">Revisar y firmar antes de entregar.</small></div></section></div>'+
+ '<p data-rx-status role="status" class="ssl-rx-status"></p><div class="ssl-rx-actions">'+(fixed&&key==='ssl-edit'?'<button type="button" data-rx-cancel>Cancelar</button>':'<button type="button" data-rx-clear>Limpiar</button>')+'<button type="submit" class="ssl-rx-primary" disabled>'+(key==='ssl-edit'?'Guardar cambios y descargar PDF':'Guardar y descargar PDF')+'</button></div></form>';
+}
+async function show(context){
+ const {api,patientId,API_URL}=context,host=context.host||document.getElementById('phView');if(!host)return;
+ const fixed=Boolean(patientId);
+ host.innerHTML='<div class="ssl-rx-workspace"><aside class="ssl-rx-panel ssl-rx-history"><header><h2>Recetas guardadas</h2><span data-rx-count>0</span></header><label>Buscar recetas<input type="search" data-rx-filter placeholder="Paciente, folio o diagnóstico"></label><div data-rx-list></div><div class="ssl-rx-pages"><button type="button" data-rx-prev>‹ Anterior</button><small data-rx-page>1 / 1</small><button type="button" data-rx-next>Siguiente ›</button></div></aside><section class="ssl-rx-panel ssl-rx-composer"><header><div><small>NUEVO DOCUMENTO</small><h2>Redactar receta</h2></div></header>'+composer('ssl-new',fixed)+'</section>'+
+ '<dialog class="ssl-rx-modal" data-rx-edit><header><h2>Editar receta</h2><button type="button" class="ssl-rx-close" data-rx-close aria-label="Cerrar edición">×</button></header><div data-rx-edit-content></div></dialog>'+
+ '<dialog class="ssl-rx-modal ssl-rx-pdfmodal" data-rx-view><header><h2>Vista previa de receta</h2><button type="button" class="ssl-rx-close" data-rx-close-pdf aria-label="Cerrar PDF">×</button></header><div class="ssl-rx-actions"><button type="button" data-rx-print>Imprimir</button><a data-rx-download>Descargar PDF</a></div><iframe title="Vista previa de receta PDF"></iframe></dialog></div>';
+ const root=host.querySelector('.ssl-rx-workspace'),$=s=>root.querySelector(s),live=()=>host.contains(root)&&root.isConnected;
+ const list=$('[data-rx-list]'),filter=$('[data-rx-filter]'),edit=$('[data-rx-edit]'),viewer=$('[data-rx-view]'),frame=viewer.querySelector('iframe');
+ let page=1,pages=1,seq=0,timer,editForm=null,pdfUrl=null,pdfSeq=0,editingLoading=false;
+ const media=matchMedia('(max-width:760px)');
+ function notify(s,error=false){if(context.notify)context.notify(s,error);else{const n=$('.ssl-rx-composer [data-rx-status]');if(n){n.textContent=s;n.classList.toggle('error',error);}}}
+ async function pdfBlob(path,payload){
+  const errors=window.SamanthaRequestErrors;let response;
+  try{response=await fetch(API_URL+path,{credentials:'same-origin',cache:'no-store',...(payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})});}catch(_){throw errors.networkError();}
+  return errors.expectBlob(response,['application/pdf']);
+ }
+ function releasePdf(){pdfSeq++;frame.removeAttribute('src');if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=null;}
+ viewer.addEventListener('close',releasePdf);$('[data-rx-close-pdf]').onclick=()=>viewer.close();
+ $('[data-rx-print]').onclick=()=>{if(pdfUrl)try{frame.contentWindow.print();}catch(_){window.open(pdfUrl,'_blank','noopener,noreferrer');}};
+ async function openPdf(path,name,payload,printing=false){
+  const ticket=++pdfSeq,blob=await pdfBlob(path,payload);
+  if(!live()||ticket!==pdfSeq)return;
+  if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(blob);frame.src=pdfUrl;
+  const a=$('[data-rx-download]');a.href=pdfUrl;a.download=name+'.pdf';if(!viewer.open)viewer.showModal();if(printing)$('[data-rx-print]').focus();
+ }
+ async function downloadSaved(r){const blob=await pdfBlob('/recetas/'+r.idReceta+'/pdf');if(!live())return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.folio+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+ async function load(){
+  const ticket=++seq,size=media.matches?3:5;list.textContent='Consultando recetas…';$('[data-rx-prev]').disabled=true;$('[data-rx-next]').disabled=true;
+  try{
+   const data=await api('/recetas'+(fixed?'/pacientes/'+patientId:'')+'?'+new URLSearchParams({q:filter.value.trim(),page:String(page),size:String(size)}));
+   if(!live()||ticket!==seq)return;
+   page=data.page;pages=data.pages;$('[data-rx-count]').textContent=data.total;$('[data-rx-page]').textContent='Página '+page+' / '+pages;
+   list.innerHTML=data.items.map(r=>'<article><strong>'+esc(r.paciente)+'</strong><small>'+esc(r.folio)+' · '+esc(savedDate(r))+'</small><p>'+esc(r.diagnostico||r.titulo)+'</p><div class="ssl-rx-card-actions"><button type="button" data-action="view" data-id="'+Number(r.idReceta)+'">Ver receta</button><button type="button" data-action="print" data-id="'+Number(r.idReceta)+'">Imprimir</button><button type="button" data-action="edit" data-id="'+Number(r.idReceta)+'">Editar</button><button type="button" class="ssl-rx-trash" data-action="delete" data-id="'+Number(r.idReceta)+'" aria-label="Eliminar receta" title="Eliminar">'+trash+'</button></div></article>').join('')||'<p>No hay recetas guardadas.</p>';
+   list.onclick=async e=>{const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;const r=data.items.find(x=>String(x.idReceta)===b.dataset.id);if(!r)return;b.disabled=true;
+    try{if(b.dataset.action==='view'||b.dataset.action==='print')await openPdf('/recetas/'+r.idReceta+'/pdf',r.folio,null,b.dataset.action==='print');
+    else if(b.dataset.action==='edit')await openEdit(r);
+    else if(confirm('¿Eliminar la receta '+r.folio+' de este expediente?')){await api('/recetas/'+r.idReceta,{method:'DELETE'});await load();notify('Receta eliminada.');}}
+    catch(err){notify(err.message,true);}finally{b.disabled=false;}
+   };
+   $('[data-rx-prev]').disabled=page<=1;$('[data-rx-next]').disabled=page>=pages;
+  }catch(e){if(live()&&ticket===seq)list.textContent=e.message;}
+ }
+ filter.oninput=()=>{page=1;seq++;clearTimeout(timer);timer=setTimeout(load,250);};
+ $('[data-rx-prev]').onclick=()=>{if(page>1){page--;load();}};$('[data-rx-next]').onclick=()=>{if(page<pages){page++;load();}};
+ const resize=()=>{page=1;load();};media.addEventListener('change',resize);
+ const observer=new MutationObserver(()=>{if(!live()){observer.disconnect();media.removeEventListener('change',resize);clearTimeout(timer);releasePdf();}});
+ observer.observe(host,{childList:true});if(host.parentNode)observer.observe(host.parentNode,{childList:true});
+ function bindForm(form,initial=null){
+  const f=s=>form.querySelector(s),body=f('[data-rx-body]'),submit=f('[type=submit]'),status=f('[data-rx-status]'),bar=f('.ssl-rx-toolbar');
+  let selected=initial,selection=null,busy=false,patientSeq=0,searchTimer,searchSeq=0;
+  function note(s,error=false){status.textContent=s;status.classList.toggle('error',error);}
+  function saveSelection(){const s=getSelection();if(s?.rangeCount&&body.contains(s.anchorNode)&&body.contains(s.focusNode))selection=s.getRangeAt(0).cloneRange();}
+  function toolbarState(){saveSelection();for(const b of bar.querySelectorAll('[aria-pressed]'))b.setAttribute('aria-pressed',String(document.queryCommandState(b.dataset.command)));}
+  function command(c,v){if(busy)return;saveSelection();body.focus();if(selection&&body.contains(selection.startContainer)&&body.contains(selection.endContainer)){const s=getSelection();s.removeAllRanges();s.addRange(selection);}document.execCommand(c,false,v||null);toolbarState();update();}
+  bar.addEventListener('pointerdown',e=>{saveSelection();if(e.target.closest('button'))e.preventDefault();});
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-command]');if(b)command(b.dataset.command,b.dataset.value);});
+  f('[data-rx-size]').onchange=e=>command('fontSize',e.target.value);
+  body.addEventListener('keyup',toolbarState);body.addEventListener('mouseup',toolbarState);
+  body.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain').slice(0,Math.max(0,12000-body.textContent.length)));update();});
+  function update(){
+   const today=day();f('[data-rx-date]').value=today;f('[data-rx-age]').value=selected?ageAt(selected.nacimiento,today):'';
+   if(f('[data-rx-name]'))f('[data-rx-name]').value=selected?.paciente||'';
+   const meta=f('[data-rx-meta]');meta.replaceChildren();
+   const fields=[['Paciente',selected?.paciente],['Edad',f('[data-rx-age]').value],['Fecha',dateLabel(today)],['Folio',initial?.folio||'Al guardar'],['Diagnóstico',f('[name=diagnostico]').value]];
+   for(const [k,v] of fields){if(!v&&k==='Diagnóstico')continue;const d=document.createElement('div'),b=document.createElement('b');b.textContent=k+'  ';d.append(b,document.createTextNode(v||'—'));meta.append(d);}
+   fill(f('[data-rx-preview-body]'),blocksOf(body));
+   f('[data-rx-sign]').textContent=(f('[name=profesional]').value||'Nombre y firma del profesional')+'\n'+(f('[name=cedula]').value?'Cédula profesional: '+f('[name=cedula]').value:'Cédula profesional: __________________');
+   const ok=Boolean(selected&&f('[data-rx-age]').value&&body.textContent.trim()&&body.textContent.length<=12000);
+   submit.disabled=busy||!ok;f('[data-rx-pdf]').disabled=busy||!ok;
+  }
+  form.addEventListener('input',update);body.addEventListener('input',toolbarState);
+  function payload(){return {blocks:blocksOf(body),diagnostico:f('[name=diagnostico]').value,profesional:f('[name=profesional]').value,cedula:f('[name=cedula]').value,...(initial?{idPaciente:Number(initial.idPaciente),version:Number(initial.version)}:{})};}
+  async function selectPatient(id){const ticket=++patientSeq;selected=null;update();if(!id)return;
+   try{const p=await api('/recetas/pacientes/'+id+'/datos');if(!live()||ticket!==patientSeq||!form.isConnected)return;selected=p;note(p.edad?'':'Registra la fecha de nacimiento en el expediente para crear la receta.',!p.edad);update();}catch(e){note(e.message,true);}
+  }
+  const select=f('[data-rx-patient]'),search=f('[data-rx-search]');
+  if(select){
+   async function findPatients(){const ticket=++searchSeq;try{const d=await api('/pacientes?'+new URLSearchParams({buscar:search.value.trim(),pagina:'1',limite:'30'}));if(!live()||ticket!==searchSeq)return;
+    const prior=selected?String(selected.idPaciente):'';select.replaceChildren(new Option('Selecciona un paciente',''));for(const p of d.items||[])select.add(new Option((p.nombreCompleto||'Paciente')+' · '+(p.numeroExpediente||'Sin expediente'),p.idPaciente));
+    if(prior&&!Array.from(select.options).some(o=>o.value===prior))select.add(new Option(selected.paciente,prior));select.value=prior;
+   }catch(e){note(e.message,true);}}
+   search.oninput=()=>{clearTimeout(searchTimer);searchSeq++;searchTimer=setTimeout(findPatients,250);};select.onchange=()=>selectPatient(select.value);findPatients();
+  }else if(!initial&&fixed)selectPatient(patientId);
+  if(initial){f('[name=diagnostico]').value=initial.diagnostico||'';f('[name=profesional]').value=initial.profesional||'';f('[name=cedula]').value=initial.cedula||'';fill(body,initial.blocks,true);}
+  f('[data-rx-clear]')?.addEventListener('click',()=>{if(busy||!confirm('¿Limpiar la receta actual?'))return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;note('');update();});
+  f('[data-rx-cancel]')?.addEventListener('click',()=>closeEdit());
+  f('[data-rx-pdf]').onclick=async()=>{try{await openPdf(initial?'/recetas/'+initial.idReceta+'/preview':'/recetas/pacientes/'+selected.idPaciente+'/preview','vista-previa',payload());}catch(e){note(e.message,true);}};
+  form.onsubmit=async e=>{
+   e.preventDefault();update();if(busy||submit.disabled||!form.reportValidity())return;
+   const data=payload(),id=selected.idPaciente;busy=true;const label=submit.textContent;submit.textContent='Guardando…';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);update();
+   let saved=null;
+   try{saved=await api(initial?'/recetas/'+initial.idReceta:'/recetas/pacientes/'+id,{method:initial?'PUT':'POST',body:JSON.stringify(data)});}
+   catch(e){note(e.message,true);}
+   finally{busy=false;controls.forEach(x=>x.disabled=false);body.contentEditable='true';submit.textContent=label;update();}
+   if(!saved||!live())return;
+   if(initial){edit.close();}else{body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;update();}
+   page=1;await load();notify('Receta '+saved.folio+' guardada.');
+   try{await downloadSaved(saved);}catch(e){notify('Receta guardada. Puedes descargar el PDF desde el historial. '+e.message,true);}
+  };
+  update();return {isBusy:()=>busy};
+ }
+ async function openEdit(r){
+  if(editingLoading||edit.open)return;editingLoading=true;
+  try{const data=await api('/recetas/'+r.idReceta);if(!live())return;
+   const content=$('[data-rx-edit-content]');content.innerHTML=composer('ssl-edit',true);edit.querySelector('h2').textContent='Editar receta · '+data.folio;
+   editForm=bindForm(content.querySelector('form'),data);edit.showModal();
+  }finally{editingLoading=false;}
+ }
+ function closeEdit(){if(editForm?.isBusy())return;if(confirm('¿Cerrar la edición sin guardar los cambios?'))edit.close();}
+ edit.addEventListener('cancel',e=>{e.preventDefault();closeEdit();});$('[data-rx-close]').onclick=closeEdit;edit.addEventListener('close',()=>{editForm=null;$('[data-rx-edit-content]').replaceChildren();});
+ bindForm($('.ssl-rx-composer form'));load();
+}
+async function standalone(host,API_URL){
+ const errors=window.SamanthaRequestErrors;
+ const api=async(path,options={})=>{let response;try{response=await fetch(API_URL+path,{...options,credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})}});}catch(_){throw errors.networkError();}const d=await errors.parseJson(response);if(!response.ok||d.ok===false||!(response.headers.get('Content-Type')||'').includes('application/json'))throw errors.errorFrom(response,d);return d;};
+ return show({host,api,API_URL});
+}
+window.SamanthaPrescriptions={render:show,standalone};
 })();

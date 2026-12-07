@@ -97,6 +97,12 @@ async function asegurarEsquema(pool) {
         CONSTRAINT fk_recetas_paciente FOREIGN KEY (id_paciente) REFERENCES pacientes(id_paciente) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
+    await asegurarColumna(pool,'recetas_clinicas','diagnostico','VARCHAR(150) NULL');
+    await asegurarColumna(pool,'recetas_clinicas','formato_json','MEDIUMTEXT NULL');
+    await asegurarColumna(pool,'recetas_clinicas','fecha_receta','DATE NULL');
+    await asegurarColumna(pool,'recetas_clinicas','paciente_nombre','VARCHAR(255) NULL');
+    await asegurarColumna(pool,'recetas_clinicas','version','INT UNSIGNED NOT NULL DEFAULT 1');
+
     // Los archivos se guardan ligados al paciente sin alterar su PK existente.
     const [pacienteKey] = await pool.query(
         "SELECT COLUMN_TYPE AS tipo FROM information_schema.COLUMNS " +
