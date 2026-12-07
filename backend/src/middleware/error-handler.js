@@ -52,6 +52,9 @@ function errorHandler(error, req, res, _next) {
     if (code === 'ER_DATA_TOO_LONG') {
         return reply(413, 'Algún campo o archivo supera el tamaño que permite la base de datos.', 'DATABASE_FIELD_LIMIT');
     }
+    if (['ER_CANT_AGGREGATE_2COLLATIONS','ER_CANT_AGGREGATE_3COLLATIONS','ER_CANT_AGGREGATE_NCOLLATIONS'].includes(code)) {
+        return reply(503, 'No se pudo comparar el texto en MySQL. Reintenta la consulta; si continúa, comparte la referencia con soporte.', 'DATABASE_COLLATION');
+    }
     if (['ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR', 'ER_NO_DEFAULT_FOR_FIELD'].includes(code)) {
         return reply(503, 'La estructura de MySQL necesita una revisión o migración. Consulta la referencia en los logs de Hostinger.', 'DATABASE_SCHEMA');
     }

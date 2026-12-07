@@ -1340,7 +1340,7 @@
   }
 
   function renderRecipes() {
-    shell('<section class="ssl-recipes-page"><header class="ssl-recipes-intro"><p class="ssl-home-eyebrow">GESTIÓN CLÍNICA</p><h1>Recetas PDF</h1></header><div id="sslRxWorkspace"></div></section>');
+    shell('<section class="ssl-recipes-page"><div id="sslRxWorkspace"></div></section>');
     window.SamanthaPrescriptions.standalone(document.getElementById('sslRxWorkspace'),clinicApi);
   }
 

@@ -1,11 +1,12 @@
 'use strict';
 const express=require('express'),crypto=require('node:crypto'),pool=require('../config/database');
 const {mexicoDay,ageAt,plainBlocks,normalize,pdfOf}=require('../services/recipe-document');
+const {whereFor,patientName}=require('../services/recipe-history-query');
 const router=express.Router();
 const validId=id=>/^[1-9]\d{0,14}$/.test(String(id));
 const run=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store');await fn(req,res);}catch(e){next(e);}};
 const fail=(res,status,mensaje)=>res.status(status).json({ok:false,mensaje});
-const fields="r.id_receta AS idReceta,r.id_paciente AS idPaciente,r.folio,r.titulo,r.profesional,r.cedula,r.diagnostico,r.created_at AS creadoAt,DATE_FORMAT(r.fecha_receta,'%Y-%m-%d') AS fecha,COALESCE(r.paciente_nombre,CONCAT_WS(' ',p.nombres,p.apellido_paterno,p.apellido_materno)) AS paciente";
+const fields="r.id_receta AS idReceta,r.id_paciente AS idPaciente,r.folio,r.titulo,r.profesional,r.cedula,r.diagnostico,r.created_at AS creadoAt,DATE_FORMAT(r.fecha_receta,'%Y-%m-%d') AS fecha,"+patientName+" AS paciente";
 async function patient(id){
  const [rows]=await pool.query("SELECT id_paciente AS idPaciente,CONCAT_WS(' ',nombres,apellido_paterno,apellido_materno) AS paciente,DATE_FORMAT(fecha_nacimiento,'%Y-%m-%d') AS nacimiento FROM pacientes WHERE id_paciente=? LIMIT 1",[id]);return rows[0];
 }
@@ -18,10 +19,8 @@ async function detail(id){
 async function list(req,res,id=null){
  const q=String(req.query.q??'').trim().slice(0,180),size=Number(req.query.size)===3?3:5;
  const requested=Math.max(1,Math.min(1000000,Math.floor(Number(req.query.page)||1)));
- const clauses=["(LOCATE(?,COALESCE(r.paciente_nombre,CONCAT_WS(' ',p.nombres,p.apellido_paterno,p.apellido_materno)))>0 OR LOCATE(?,r.folio)>0 OR LOCATE(?,r.titulo)>0 OR LOCATE(?,COALESCE(r.diagnostico,''))>0)"],params=[q,q,q,q];
- if(id){clauses.push('r.id_paciente=?');params.push(id);}
- const where=' FROM recetas_clinicas r JOIN pacientes p ON p.id_paciente=r.id_paciente WHERE '+clauses.join(' AND ');
- const [counts]=await pool.query('SELECT COUNT(*) AS total'+where,params),total=Number(counts[0].total),pages=Math.max(1,Math.ceil(total/size)),page=Math.min(requested,pages);
+ const {where,params}=whereFor(q,id);
+ const [counts]=await pool.query('SELECT COUNT(*) AS total'+where,params),total=Number(counts[0]?.total||0),pages=Math.max(1,Math.ceil(total/size)),page=Math.min(requested,pages);
  const [items]=await pool.query('SELECT '+fields+where+' ORDER BY r.id_receta DESC LIMIT ? OFFSET ?',[...params,size,(page-1)*size]);
  res.json({ok:true,items,total,page,pages});
 }
