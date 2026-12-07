@@ -89,17 +89,53 @@ function mountConfirmation(root){
   dispose(){if(dialog.open)dialog.close('cancel');settle(false);}
  };
 }
+function signatureMarkup(){return '<dialog class="ssl-rx-signature-dialog" data-rx-signature-dialog aria-labelledby="ssl-rx-signature-title"><div class="ssl-rx-signature-inner"><button type="button" data-rx-signature-close class="ssl-rx-confirm-close" aria-label="Cerrar">×</button><span class="ssl-rx-signature-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m14 5 5 5M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15l-1 5Zm8 0h9"/></svg></span><h2 id="ssl-rx-signature-title">Registrar firma</h2><p>Dibuja tu firma con el dedo, mouse o touchpad. Se aplicará a tus recetas cuando tu firma esté activa.</p><div class="ssl-rx-signature-fields"><label>Nombre del profesional<input data-rx-signature-name maxlength="160" autocomplete="off"></label><label>Cédula profesional<input data-rx-signature-license maxlength="60" autocomplete="off"></label><label>Clave personal<input data-rx-signature-key type="password" minlength="8" maxlength="128" autocomplete="off" placeholder="Mínimo 8 caracteres"></label></div><div class="ssl-rx-signature-pad"><canvas data-rx-signature-pad width="1280" height="480" aria-label="Dibuja tu firma"></canvas><span data-rx-signature-placeholder>Firme aquí</span></div><div class="ssl-rx-signature-tools"><button type="button" data-rx-signature-undo>Deshacer</button><button type="button" data-rx-signature-clear>Limpiar</button></div><label class="ssl-rx-signature-consent"><input type="checkbox" data-rx-signature-consent>Confirmo que es mi firma y autorizo su uso en mis recetas.</label><p data-rx-signature-status role="status" aria-live="polite"></p><div class="ssl-rx-signature-actions"><button type="button" data-rx-signature-activate>Activar firma existente</button><button type="button" data-rx-signature-save class="ssl-rx-primary" disabled>Guardar firma</button><button type="button" data-rx-signature-lock>Bloquear firma</button><button type="button" data-rx-signature-cancel>Cancelar</button></div></div></dialog>';}
+function drawSignaturePreview(host,strokes){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 640 240');svg.setAttribute('class','ssl-rx-signature-preview');svg.setAttribute('aria-label','Firma registrada');
+ for(const line of strokes){const p=document.createElementNS(ns,'polyline');p.setAttribute('points',line.map(([x,y])=>(x*640)+','+(y*240)).join(' '));p.setAttribute('fill','none');p.setAttribute('stroke','#342b40');p.setAttribute('stroke-width','3');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');svg.append(p);}host.prepend(svg);
+}
+function mountSignature(root,api,live,onChange){
+ const $=s=>root.querySelector('[data-rx-signature-'+s+']'),dialog=$('dialog'),pad=$('pad'),ctx=pad.getContext('2d'),key=$('key'),name=$('name'),license=$('license'),consent=$('consent');
+ let active=null,ready=false,strokes=[],pointer=null,busy=false;
+ const status=(s,error=false)=>{$('status').textContent=s;$('status').classList.toggle('error',error);};
+ function render(){
+  ctx.clearRect(0,0,pad.width,pad.height);ctx.strokeStyle='#342b40';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const line of strokes){ctx.beginPath();ctx.moveTo(line[0][0]*pad.width,line[0][1]*pad.height);for(const [x,y] of line.slice(1))ctx.lineTo(x*pad.width,y*pad.height);if(line.length===1)ctx.lineTo(line[0][0]*pad.width+.1,line[0][1]*pad.height);ctx.stroke();}
+  const all=strokes.flat(),valid=all.length>1&&all.some(p=>Math.hypot(p[0]-all[0][0],p[1]-all[0][1])>.02);
+  $('placeholder').hidden=strokes.length>0;$('save').disabled=busy||!valid||!consent.checked;$('undo').disabled=busy||!strokes.length;$('clear').disabled=busy||!strokes.length;
+  for(const s of ['activate','lock','cancel','close'])$(s).disabled=busy;
+ }
+ function point(e){const rect=pad.getBoundingClientRect(),clamp=n=>Math.round(Math.max(0,Math.min(1,n))*10000)/10000;return [clamp((e.clientX-rect.left)/rect.width),clamp((e.clientY-rect.top)/rect.height)];}
+ pad.onpointerdown=e=>{if(busy||pointer!==null||e.button!==0||strokes.length>=100||strokes.flat().length>=5000)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);strokes.push([point(e)]);render();};
+ pad.onpointermove=e=>{if(pointer!==e.pointerId||busy)return;e.preventDefault();const p=point(e),last=strokes.at(-1).at(-1);if(strokes.flat().length<5000&&Math.hypot(p[0]-last[0],p[1]-last[1])>=.0015){strokes.at(-1).push(p);render();}};
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(pointer===e.pointerId){pointer=null;render();}});
+ $('undo').onclick=()=>{if(!busy){strokes.pop();render();}};$('clear').onclick=()=>{if(!busy){strokes=[];render();}};consent.onchange=render;
+ function close(){if(!busy&&dialog.open)dialog.close();}
+ $('close').onclick=close;$('cancel').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{key.value='';strokes=[];consent.checked=false;pointer=null;});
+ async function load(){try{const data=await api('/recetas/firma');if(!live())return;active=data.firma;ready=true;onChange();}catch(e){ready=false;if(live())onChange(e.message);}}
+ $('open').onclick=async()=>{if(busy||dialog.open)return;await load();if(!live()||dialog.open)return;const form=root.querySelector('.ssl-rx-composer form');name.value=active?.profesional||form.querySelector('[name=profesional]').value;license.value=active?.cedula||form.querySelector('[name=cedula]').value;key.value='';strokes=active?active.strokes.map(l=>l.map(p=>[...p])):[];consent.checked=false;status(active?'Firma activa. Puedes bloquearla al terminar.':'Registra tu firma o activa una existente con tu clave personal.');render();dialog.showModal();};
+ async function submit(mode){
+  if(busy)return;busy=true;render();status('Procesando…');
+  try{const payload={profesional:name.value,cedula:license.value,clave:key.value,...(mode==='save'?{strokes,consent:consent.checked}:{})};
+   const data=await api('/recetas/firma'+(mode==='save'?'':mode==='lock'?'/bloquear':'/activar'),{method:mode==='save'?'PUT':'POST',body:JSON.stringify(mode==='lock'?{}:payload)});
+   if(!live())return;active=data.firma||null;ready=true;busy=false;dialog.close();onChange();
+  }catch(e){status(e.message,true);}finally{busy=false;key.value='';if(dialog.open)render();}
+ }
+ $('save').onclick=()=>submit('save');$('activate').onclick=()=>submit('activate');$('lock').onclick=()=>submit('lock');
+ return {load,get active(){return active;},get ready(){return ready;},disable(v){$('open').disabled=v;}};
+}
 async function show(context){
  const {api,patientId,API_URL}=context,host=context.host||document.getElementById('phView');if(!host)return;
  const fixed=Boolean(patientId);
- host.innerHTML='<div class="ssl-rx-workspace"><aside class="ssl-rx-panel ssl-rx-history"><header><div><h2>Recetas guardadas</h2><p class="ssl-rx-note">Consulta, imprime y edita recetas anteriores.</p></div><span data-rx-count>0</span></header><label>Buscar recetas<span class="ssl-rx-search-control"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" data-rx-filter placeholder="Buscar receta o folio…"></span></label><div data-rx-list></div><div class="ssl-rx-pages"><button type="button" data-rx-prev>‹ Anterior</button><small data-rx-page>1 / 1</small><button type="button" data-rx-next>Siguiente ›</button></div></aside><section class="ssl-rx-panel ssl-rx-composer"><header class="ssl-rx-composer-header"><div><small>NUEVO DOCUMENTO</small><h2>Redactar receta</h2><p class="ssl-rx-note">Escribe los medicamentos, dosis e indicaciones de la receta.</p></div><div class="ssl-rx-composer-actions"><button type="button" data-rx-clear>Limpiar</button><button type="submit" form="ssl-new-form" class="ssl-rx-primary" disabled>Guardar y descargar PDF</button></div></header>'+composer('ssl-new',fixed)+'</section>'+
+ host.innerHTML='<div class="ssl-rx-workspace"><aside class="ssl-rx-panel ssl-rx-history"><header><div><h2>Recetas guardadas</h2><p class="ssl-rx-note">Consulta, imprime y edita recetas anteriores.</p></div><span data-rx-count>0</span></header><label>Buscar recetas<span class="ssl-rx-search-control"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" data-rx-filter placeholder="Buscar receta o folio…"></span></label><div data-rx-list></div><div class="ssl-rx-pages"><button type="button" data-rx-prev>‹ Anterior</button><small data-rx-page>1 / 1</small><button type="button" data-rx-next>Siguiente ›</button></div></aside><section class="ssl-rx-panel ssl-rx-composer"><header class="ssl-rx-composer-header"><div><small>NUEVO DOCUMENTO</small><h2>Redactar receta</h2><p class="ssl-rx-note">Escribe los medicamentos, dosis e indicaciones de la receta.</p></div><div class="ssl-rx-composer-actions"><button type="button" data-rx-signature-open aria-haspopup="dialog" class="ssl-rx-signature-trigger"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15l-1 5Zm8 0h9"/></svg>Registrar firma</button><button type="button" data-rx-clear>Limpiar</button><button type="submit" form="ssl-new-form" class="ssl-rx-primary" disabled>Guardar y descargar PDF</button></div></header>'+composer('ssl-new',fixed)+'</section>'+
  '<dialog class="ssl-rx-modal" data-rx-edit><header><h2>Editar receta</h2><button type="button" class="ssl-rx-close" data-rx-close aria-label="Cerrar edición">×</button></header><div data-rx-edit-content></div></dialog>'+
  '<dialog class="ssl-rx-modal ssl-rx-pdfmodal" data-rx-view><header><h2>Vista previa de receta</h2><button type="button" class="ssl-rx-close" data-rx-close-pdf aria-label="Cerrar PDF">×</button></header><div class="ssl-rx-actions"><button type="button" data-rx-print>Imprimir</button><a data-rx-download>Descargar PDF</a></div><iframe title="Vista previa de receta PDF"></iframe></dialog>'+
- '<dialog class="ssl-rx-confirm" data-rx-confirm aria-labelledby="ssl-rx-confirm-title" aria-describedby="ssl-rx-confirm-description"><div class="ssl-rx-confirm-inner"><button type="button" class="ssl-rx-confirm-close" data-rx-confirm-close aria-label="Cerrar confirmación">×</button><span class="ssl-rx-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></span><h2 id="ssl-rx-confirm-title" data-rx-confirm-title></h2><p id="ssl-rx-confirm-description" data-rx-confirm-description></p><div class="ssl-rx-confirm-actions"><button type="button" data-rx-confirm-cancel autofocus>Cancelar</button><button type="button" class="ssl-rx-primary" data-rx-confirm-accept></button></div></div></dialog></div>';
+ '<dialog class="ssl-rx-confirm" data-rx-confirm aria-labelledby="ssl-rx-confirm-title" aria-describedby="ssl-rx-confirm-description"><div class="ssl-rx-confirm-inner"><button type="button" class="ssl-rx-confirm-close" data-rx-confirm-close aria-label="Cerrar confirmación">×</button><span class="ssl-rx-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg></span><h2 id="ssl-rx-confirm-title" data-rx-confirm-title></h2><p id="ssl-rx-confirm-description" data-rx-confirm-description></p><div class="ssl-rx-confirm-actions"><button type="button" data-rx-confirm-cancel autofocus>Cancelar</button><button type="button" class="ssl-rx-primary" data-rx-confirm-accept></button></div></div></dialog>'+signatureMarkup()+'</div>';
  const root=host.querySelector('.ssl-rx-workspace'),$=s=>root.querySelector(s),live=()=>host.contains(root)&&root.isConnected;
  const confirmation=mountConfirmation(root);
  const list=$('[data-rx-list]'),filter=$('[data-rx-filter]'),edit=$('[data-rx-edit]'),viewer=$('[data-rx-view]'),frame=viewer.querySelector('iframe');
- let page=1,pages=1,seq=0,timer,editForm=null,pdfUrl=null,pdfSeq=0,editingLoading=false;
+ let page=1,pages=1,seq=0,timer,editForm=null,pdfUrl=null,pdfSeq=0,editingLoading=false,newForm=null;
+ const signature=mountSignature(root,api,live,error=>{if(error){newForm?.update();editForm?.update();notify(error,true);return;}newForm?.applySignature();editForm?.update();});
  const media=matchMedia('(max-width:760px)');
  function notify(s,error=false){if(context.notify)context.notify(s,error);else{const n=$('.ssl-rx-composer [data-rx-status]');if(n){n.textContent=s;n.classList.toggle('error',error);}}}
  async function pdfBlob(path,payload){
@@ -157,12 +193,15 @@ async function show(context){
    const fields=[['Paciente',selected?.paciente],['Edad',f('[data-rx-age]').value],['Fecha',dateLabel(today)],['Folio',initial?.folio||'Al guardar'],['Diagnóstico',f('[name=diagnostico]').value]];
    for(const [k,v] of fields){if(!v&&k==='Diagnóstico')continue;const d=document.createElement('div'),b=document.createElement('b');b.textContent=k+'  ';d.append(b,document.createTextNode(v||'—'));meta.append(d);}
    fill(f('[data-rx-preview-body]'),blocksOf(body));
+   const active=signature.active;
+   const matches=active&&f('[name=cedula]').value.trim().toUpperCase().replace(/\s+/g,'')===active.cedula&&f('[name=profesional]').value.trim().toLocaleLowerCase('es-MX')===active.profesional.trim().toLocaleLowerCase('es-MX');
    f('[data-rx-sign]').textContent=(f('[name=profesional]').value||'Nombre y firma del profesional')+'\n'+(f('[name=cedula]').value?'Cédula profesional: '+f('[name=cedula]').value:'Cédula profesional: __________________');
-   const ok=Boolean(selected&&f('[data-rx-age]').value&&body.textContent.trim()&&body.textContent.length<=12000);
+   if(matches)drawSignaturePreview(f('[data-rx-sign]'),active.strokes);
+   const ok=Boolean(signature.ready&&selected&&f('[data-rx-age]').value&&body.textContent.trim()&&body.textContent.length<=12000);
    submit.disabled=busy||!ok;f('[data-rx-pdf]').disabled=busy||!ok;
   }
   form.addEventListener('input',update);body.addEventListener('input',toolbarState);
-  function payload(){return {blocks:blocksOf(body),diagnostico:f('[name=diagnostico]').value,profesional:f('[name=profesional]').value,cedula:f('[name=cedula]').value,...(initial?{idPaciente:Number(initial.idPaciente),version:Number(initial.version)}:{})};}
+  function payload(){return {blocks:blocksOf(body),diagnostico:f('[name=diagnostico]').value,profesional:f('[name=profesional]').value,cedula:f('[name=cedula]').value,firmaVersion:(signature.active&&f('[name=cedula]').value.trim().toUpperCase().replace(/\s+/g,'')===signature.active.cedula)?signature.active.version:null,...(initial?{idPaciente:Number(initial.idPaciente),version:Number(initial.version)}:{})};}
   async function selectPatient(id){const ticket=++patientSeq;selected=null;update();if(!id)return;
    try{const p=await api('/recetas/pacientes/'+id+'/datos');if(!live()||ticket!==patientSeq||!form.isConnected)return;selected=p;note(p.edad?'':'Registra la fecha de nacimiento en el expediente para crear la receta.',!p.edad);update();}catch(e){note(e.message,true);}
   }
@@ -201,23 +240,24 @@ async function show(context){
   dx.onfocus=()=>showDx();dx.oninput=()=>showDx();dx.onblur=closeDx;
   dxToggle.onpointerdown=e=>e.preventDefault();dxToggle.onclick=()=>{if(!dxPop.hidden)closeDx();else{dx.focus();showDx(true);}};
   dx.onkeydown=e=>{if(e.key==='Escape'&&!dxPop.hidden){e.preventDefault();e.stopPropagation();closeDx();}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(dxPop.hidden)showDx(true);else if(dxItems.length)markDx(e.key==='ArrowDown'?Math.min(dxActive+1,dxItems.length-1):Math.max(0,dxActive-1));}else if(e.key==='Enter'&&!dxPop.hidden){e.preventDefault();if(dxActive>=0)chooseDx(dxActive);else closeDx();}};
+  function applySignature(){if(!initial&&signature.active){f('[name=profesional]').value=signature.active.profesional;f('[name=cedula]').value=signature.active.cedula;}update();}
   if(initial){f('[name=diagnostico]').value=initial.diagnostico||'';f('[name=profesional]').value=initial.profesional||'';f('[name=cedula]').value=initial.cedula||'';fill(body,initial.blocks,true);}
-  clear?.addEventListener('click',async()=>{if(busy)return;if(!await confirmation.ask({title:'¿Limpiar receta?',description:'Se borrarán los datos y las indicaciones del borrador actual. Las recetas guardadas no se modificarán.',action:'Limpiar receta',kind:'warning'})||busy||!live()||!form.isConnected)return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;if(search){search.value='';selected=null;patientSeq++;searchSeq++;clearTimeout(searchTimer);pop.hidden=true;search.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');}closeDx();note('');update();});
+  clear?.addEventListener('click',async()=>{if(busy)return;if(!await confirmation.ask({title:'¿Limpiar receta?',description:'Se borrarán los datos y las indicaciones del borrador actual. Las recetas guardadas no se modificarán.',action:'Limpiar receta',kind:'warning'})||busy||!live()||!form.isConnected)return;body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;if(search){search.value='';selected=null;patientSeq++;searchSeq++;clearTimeout(searchTimer);pop.hidden=true;search.setAttribute('aria-expanded','false');toggle.setAttribute('aria-expanded','false');}closeDx();note('');applySignature();});
   f('[data-rx-cancel]')?.addEventListener('click',()=>closeEdit());
   f('[data-rx-pdf]').onclick=async()=>{try{await openPdf(initial?'/recetas/'+initial.idReceta+'/preview':'/recetas/pacientes/'+selected.idPaciente+'/preview','vista-previa',payload());}catch(e){note(e.message,true);}};
   form.onsubmit=async e=>{
    e.preventDefault();update();if(busy||submit.disabled||!form.reportValidity())return;
-   const data=payload(),id=selected.idPaciente;busy=true;const label=submit.textContent;submit.textContent='Guardando…';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select'),clear].filter(x=>x&&!x.disabled);controls.forEach(x=>x.disabled=true);update();
+   const data=payload(),id=selected.idPaciente;busy=true;signature.disable(true);const label=submit.textContent;submit.textContent='Guardando…';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select'),clear].filter(x=>x&&!x.disabled);controls.forEach(x=>x.disabled=true);update();
    submit.disabled=true;let saved=null;
    try{saved=await api(initial?'/recetas/'+initial.idReceta:'/recetas/pacientes/'+id,{method:initial?'PUT':'POST',body:JSON.stringify(data)});}
    catch(e){note(e.message,true);}
-   finally{busy=false;controls.forEach(x=>x.disabled=false);body.contentEditable='true';submit.textContent=label;update();}
+   finally{busy=false;signature.disable(false);controls.forEach(x=>x.disabled=false);body.contentEditable='true';submit.textContent=label;update();}
    if(!saved||!live())return;
-   if(initial){edit.close();}else{body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;update();}
+   if(initial){edit.close();}else{body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;applySignature();}
    page=1;await load();notify('Receta '+saved.folio+' guardada.');
    try{await downloadSaved(saved);}catch(e){notify('Receta guardada. Puedes descargar el PDF desde el historial. '+e.message,true);}
   };
-  update();return {isBusy:()=>busy};
+  if(initial)update();else applySignature();return {isBusy:()=>busy,update,applySignature};
  }
  async function openEdit(r){
   if(editingLoading||edit.open)return;editingLoading=true;
@@ -232,7 +272,7 @@ async function show(context){
   if(accepted&&live()&&edit.open&&editForm===current&&!current?.isBusy())edit.close();
  }
  edit.addEventListener('cancel',e=>{e.preventDefault();closeEdit();});$('[data-rx-close]').onclick=closeEdit;edit.addEventListener('close',()=>{editForm=null;$('[data-rx-edit-content]').replaceChildren();});
- bindForm($('.ssl-rx-composer form'));load();
+ newForm=bindForm($('.ssl-rx-composer form'));void signature.load();load();
 }
 async function standalone(host,API_URL){
  const errors=window.SamanthaRequestErrors;

@@ -28,3 +28,24 @@ body[data-page="recetas"] .app-main>.content{width:100%!important;max-width:none
 @supports not (width:1cqw){.ssl-rx-paper hr{margin-top:24px}}
 @media(max-width:420px){.ssl-rx-confirm-inner{padding:25px 17px 18px}.ssl-rx-confirm-actions{flex-wrap:wrap}.ssl-rx-workspace .ssl-rx-confirm-actions button{flex:1 1 130px}}
 @media(prefers-reduced-motion:no-preference){.ssl-rx-confirm[open]{animation:ssl-rx-confirm-in .18s ease-out}@keyframes ssl-rx-confirm-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}}
+
+/* Firma profesional: modal centrado, paleta lavanda. */
+.ssl-rx-workspace .ssl-rx-signature-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#f0e6f7;color:#695080;border-color:#e2d5ec}
+.ssl-rx-composer-actions{flex-shrink:1;flex-wrap:wrap;justify-content:flex-end}
+.ssl-rx-signature-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 28px);margin:auto;padding:0;border:1px solid #e5dcec;border-radius:24px;background:#fff;color:#342b40;overflow:auto;box-shadow:0 24px 80px #392b4650}
+.ssl-rx-signature-dialog::backdrop{background:#392b4659;backdrop-filter:blur(3px)}
+.ssl-rx-signature-inner{position:relative;display:grid;justify-items:center;text-align:center;gap:12px;padding:26px 25px 24px}
+.ssl-rx-signature-inner h2{font:400 25px Georgia,serif;color:#695080;margin:0}.ssl-rx-signature-inner p{font-size:13px;line-height:1.6;color:#807087;margin:0;text-align:center}
+.ssl-rx-signature-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#f0e6f7;color:#806398}
+.ssl-rx-signature-fields{display:grid;gap:8px;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ssl-rx-signature-fields label{display:grid;gap:5px;text-align:center;font-size:12px;color:#695080}.ssl-rx-signature-fields label:last-child{grid-column:1/-1}
+.ssl-rx-workspace .ssl-rx-signature-fields input{width:100%;min-width:0;text-align:center}
+.ssl-rx-signature-pad{position:relative;width:100%;border:1px dashed #c3add5;background:#faf7fc;border-radius:14px;overflow:hidden}
+.ssl-rx-signature-pad canvas{display:block;width:100%;height:auto;aspect-ratio:8/3;touch-action:none;cursor:crosshair}
+.ssl-rx-signature-pad span{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#a28db1;font-size:13px}.ssl-rx-signature-pad span[hidden]{display:none}
+.ssl-rx-signature-tools,.ssl-rx-signature-actions{display:flex;flex-wrap:wrap;width:100%;justify-content:center;gap:8px}
+.ssl-rx-workspace .ssl-rx-signature-actions button{flex:1 1 45%;min-height:42px;white-space:normal}
+.ssl-rx-signature-consent{display:flex;gap:8px;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.5;color:#695080;background:#f7f2fa;border-radius:12px;padding:10px}
+.ssl-rx-workspace .ssl-rx-signature-consent input{width:16px;height:16px;min-width:16px;accent-color:#806398}
+.ssl-rx-signature-preview{display:block;width:min(180px,100%);height:55px}.ssl-rx-signature-inner [data-rx-signature-status].error{color:#a43860}
+@media(max-width:480px){.ssl-rx-signature-inner{padding:24px 15px 18px}.ssl-rx-signature-fields{grid-template-columns:minmax(0,1fr)}.ssl-rx-composer-actions button{flex:1 1 120px}}

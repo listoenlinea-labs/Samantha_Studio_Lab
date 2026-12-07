@@ -17,5 +17,11 @@ jobs:
       - name: Sintaxis JavaScript propio
         run: |
           for file in docs/assets/js/{samantha-action-dialogs,clinic-app,patient-history,patient-media,samantha-finanzas,samantha-session}.js; do node --check "$file" || exit 1; done
+      - name: Verificar firma profesional
+        run: |
+          node --check docs/assets/js/patient-prescriptions.js
+          node --check backend/src/routes/recetas.routes.js
+          node --check backend/src/services/recipe-document.js
+          node --test backend/test/recipe-signature.test.js
       - name: Regresiones de modales y odontograma
         run: node --test backend/test/action-dialogs.test.js backend/test/dental-ui-parity.test.js

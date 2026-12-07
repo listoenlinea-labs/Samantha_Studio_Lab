@@ -46,7 +46,7 @@ function normalize(body={}){
  if(!texto||texto.length>MAX_CHARS||profesional.length>160||cedula.length>60||diagnostico.length>150)return null;
  return {blocks:safe,texto,profesional,cedula,diagnostico};
 }
-function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula}){
+function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula,firma}){
  return new Promise((resolve,reject)=>{
   const doc=new PDFDocument({size:'A5',layout:'landscape',margins:{top:80,bottom:45,left:34,right:34},bufferPages:true,info:{Title:'Receta '+folio,Author:"Samantha's Studio Lab"}});
   const chunks=[];doc.on('data',v=>chunks.push(v));doc.once('end',()=>resolve(Buffer.concat(chunks)));doc.once('error',reject);
@@ -78,14 +78,21 @@ function pdfOf({folio,paciente,edad,fecha,blocks,diagnostico,profesional,cedula}
     doc.font(font).fontSize(r.size).fillColor(r.color).text(r.text,{width:w,lineGap:3,continued:i<runs.length-1,underline:r.underline});
    });
   }
-  if(doc.y+62>doc.page.height-doc.page.margins.bottom)doc.addPage();
-  doc.moveDown(1);doc.strokeColor('#b6a2c7').moveTo(34,doc.y+12).lineTo(230,doc.y+12).stroke();doc.y+=17;
+  if(doc.y+(firma?112:62)>doc.page.height-doc.page.margins.bottom)doc.addPage();
+  doc.moveDown(1);
+  if(firma){
+   const paths=require('./recipe-signature').fitPaths(firma.strokes,{x:34,y:doc.y,width:196,height:48});
+   doc.save().strokeColor(ink).lineWidth(1.35).lineCap('round').lineJoin('round');
+   for(const line of paths){doc.moveTo(...line[0]);for(const p of line.slice(1))doc.lineTo(...p);if(line.length===1)doc.lineTo(line[0][0]+.04,line[0][1]);doc.stroke();}
+   doc.restore();doc.y+=48;
+  }
+  doc.strokeColor('#b6a2c7').moveTo(34,doc.y+12).lineTo(230,doc.y+12).stroke();doc.y+=17;
   doc.font('Helvetica-Bold').fontSize(9).fillColor(purple).text(profesional||'Nombre y firma del profesional');
   doc.font('Helvetica').fontSize(8).fillColor(ink).text(cedula?'Cédula profesional: '+cedula:'Cédula profesional: __________________');
   const range=doc.bufferedPageRange();
   for(let i=0;i<range.count;i++){
    doc.switchToPage(range.start+i);head();const bottom=doc.page.margins.bottom;doc.page.margins.bottom=0;
-   doc.font('Helvetica').fontSize(7).fillColor('#78658a').text('Revisar y firmar antes de entregar.  •  '+(i+1)+' / '+range.count,34,doc.page.height-24,{width:w,align:'center',lineBreak:false});doc.page.margins.bottom=bottom;
+   doc.font('Helvetica').fontSize(7).fillColor('#78658a').text((firma?'Revisar antes de entregar. Firma registrada.':'Revisar y firmar antes de entregar.')+'  •  '+(i+1)+' / '+range.count,34,doc.page.height-24,{width:w,align:'center',lineBreak:false});doc.page.margins.bottom=bottom;
   }
   doc.end();
  });
