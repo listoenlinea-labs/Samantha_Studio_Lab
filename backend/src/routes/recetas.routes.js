@@ -1,90 +1,88 @@
 'use strict';
-/* Prescripciones privadas vinculadas a pacientes. Basado en el flujo de texto libre
-   y PDF persistente de HospitalOS, adaptado al esquema real de Samantha. */
-const express = require('express');
-const PDFDocument = require('pdfkit');
-const crypto = require('node:crypto');
-const pool = require('../config/database');
-const router = express.Router();
-const MAX_CHARS=12000;
-const validId = id => /^[1-9]\d{0,14}$/.test(String(id));
-const clean = value => String(value ?? '').trim();
-function validateText(value){
- if(typeof value!=='string')return null;
- const s=value.replace(/\r\n?/g,'\n').trim();
- return s.length>0 && s.length<=MAX_CHARS && s.split('\n').length<=300 && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(s)?s:null;
+const express=require('express'),crypto=require('node:crypto'),pool=require('../config/database');
+const {mexicoDay,ageAt,plainBlocks,normalize,pdfOf}=require('../services/recipe-document');
+const router=express.Router();
+const validId=id=>/^[1-9]\d{0,14}$/.test(String(id));
+const run=fn=>async(req,res,next)=>{try{res.set('Cache-Control','private, no-store');await fn(req,res);}catch(e){next(e);}};
+const fail=(res,status,mensaje)=>res.status(status).json({ok:false,mensaje});
+const fields="r.id_receta AS idReceta,r.id_paciente AS idPaciente,r.folio,r.titulo,r.profesional,r.cedula,r.diagnostico,r.created_at AS creadoAt,DATE_FORMAT(r.fecha_receta,'%Y-%m-%d') AS fecha,COALESCE(r.paciente_nombre,CONCAT_WS(' ',p.nombres,p.apellido_paterno,p.apellido_materno)) AS paciente";
+async function patient(id){
+ const [rows]=await pool.query("SELECT id_paciente AS idPaciente,CONCAT_WS(' ',nombres,apellido_paterno,apellido_materno) AS paciente,DATE_FORMAT(fecha_nacimiento,'%Y-%m-%d') AS nacimiento FROM pacientes WHERE id_paciente=? LIMIT 1",[id]);return rows[0];
 }
-function mexicoDate(d){return new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(d)}
-function pdfOf({folio,paciente,texto,profesional,cedula,fecha}){
- return new Promise((resolve,reject)=>{
-  const doc=new PDFDocument({size:[396,612],margins:{top:38,bottom:44,left:34,right:34},bufferPages:true,info:{Title:'Prescripción clínica '+folio,Author:"Samantha's Studio Lab"}});
-  const chunks=[];doc.on('data',v=>chunks.push(v));doc.once('end',()=>resolve(Buffer.concat(chunks)));doc.once('error',reject);
-  const width=328;
-  function heading(){
-   doc.font('Helvetica-Bold').fontSize(16).fillColor('#695080').text("Samantha's Studio Lab",{width,align:'center'});
-   doc.moveDown(.25).font('Helvetica').fontSize(9).fillColor('#7e6c89').text('CONSULTORIO DENTAL · INDICACIONES CLÍNICAS',{width,align:'center'});
-   doc.moveDown(.7).strokeColor('#dacde5').lineWidth(1).moveTo(34,doc.y).lineTo(362,doc.y).stroke();doc.moveDown(.8);
-  }
-  heading();
-  doc.fillColor('#3d3346').fontSize(9).font('Helvetica-Bold').text('Paciente: ',{continued:true}).font('Helvetica').text(paciente,{width});
-  doc.moveDown(.25).font('Helvetica-Bold').text('Fecha: ',{continued:true}).font('Helvetica').text(mexicoDate(fecha));
-  doc.moveDown(.25).font('Helvetica-Bold').text('Folio: ',{continued:true}).font('Helvetica').text(folio);
-  doc.moveDown(1).font('Helvetica-Bold').fontSize(11).fillColor('#695080').text('Prescripción e indicaciones');
-  doc.moveDown(.5).font('Helvetica').fontSize(10).fillColor('#342b40').text(texto,{width,lineGap:3,align:'left'});
-  doc.moveDown(1.2).font('Helvetica-Bold').fontSize(9).fillColor('#68517d').text(profesional||'Profesional pendiente de identificar');
-  if(cedula)doc.moveDown(.25).font('Helvetica').text('Cédula profesional: '+cedula);
-  const pageRange=doc.bufferedPageRange();
-  for(let i=0;i<pageRange.count;i++){
-    doc.switchToPage(pageRange.start+i);
-    const max=doc.page.height;
-    const savedBottom=doc.page.margins.bottom;
-    doc.page.margins.bottom=0;
-    doc.font('Helvetica').fontSize(7).fillColor('#96859d').text('Documento clínico · Validar firma y cédula antes de entregar.',34,max-31,{width:328,align:'center',lineBreak:false});
-    doc.page.margins.bottom=savedBottom;
-  }
-  doc.end();
- });
+async function detail(id){
+ const [rows]=await pool.query('SELECT '+fields+",r.texto,r.formato_json,r.version,DATE_FORMAT(p.fecha_nacimiento,'%Y-%m-%d') AS nacimiento FROM recetas_clinicas r JOIN pacientes p ON p.id_paciente=r.id_paciente WHERE r.id_receta=? LIMIT 1",[id]);
+ const r=rows[0];if(!r)return null;const {formato_json,texto,...meta}=r;
+ const blocks=formato_json?(typeof formato_json==='string'?JSON.parse(formato_json):formato_json):plainBlocks(texto);
+ return {...meta,blocks};
 }
-router.get('/pacientes/:id',async(req,res,next)=>{
- try{
-  if(!validId(req.params.id))return res.status(400).json({ok:false,mensaje:'Paciente inválido.'});
-  const [items]=await pool.query('SELECT id_receta AS idReceta, folio, titulo, profesional, cedula, created_at AS creadoAt FROM recetas_clinicas WHERE id_paciente = ? ORDER BY id_receta DESC LIMIT 150',[req.params.id]);
-  res.set('Cache-Control','no-store').json({ok:true,items});
- }catch(e){next(e)}
-});
-router.post('/pacientes/:id',async(req,res,next)=>{
- try{
-  if(!validId(req.params.id))return res.status(400).json({ok:false,mensaje:'Paciente inválido.'});
-  const texto=validateText(req.body?.texto);
-  const profesional=clean(req.body?.profesional),cedula=clean(req.body?.cedula);
-  if(!texto||profesional.length>160||cedula.length>60)return res.status(400).json({ok:false,mensaje:'Revisa el contenido de la receta (máximo 12,000 caracteres) y los datos profesionales.'});
-  const [rows]=await pool.query("SELECT CONCAT_WS(' ', nombres, apellido_paterno, apellido_materno) AS nombre FROM pacientes WHERE id_paciente=? LIMIT 1",[req.params.id]);
-  if(!rows.length)return res.status(404).json({ok:false,mensaje:'Paciente no encontrado.'});
-  const fecha=new Date();
-  const stamp=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(fecha).replace(/-/g,'');
-  const folio='SSL-RX-'+stamp+'-'+crypto.randomBytes(5).toString('hex').toUpperCase();
-  const titulo=texto.split('\n').find(line=>line.trim())?.trim().slice(0,120)||'Prescripción clínica';
-  const pdf=await pdfOf({folio,paciente:rows[0].nombre,texto,profesional,cedula,fecha});
-  const [result]=await pool.query('INSERT INTO recetas_clinicas (id_paciente,folio,titulo,texto,profesional,cedula,pdf_documento) VALUES (?,?,?,?,?,?,?)',
-    [req.params.id,folio,titulo,texto,profesional||null,cedula||null,pdf]);
-  res.status(201).set('Cache-Control','no-store').json({ok:true,idReceta:result.insertId,folio});
- }catch(e){next(e)}
-});
-router.get('/:id/pdf',async(req,res,next)=>{
- try{
-  if(!validId(req.params.id))return res.status(400).json({ok:false,mensaje:'Receta inválida.'});
-  const [rows]=await pool.query('SELECT folio,pdf_documento FROM recetas_clinicas WHERE id_receta=? LIMIT 1',[req.params.id]);
-  if(!rows.length)return res.status(404).json({ok:false,mensaje:'Receta no encontrada.'});
-  res.set({'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+rows[0].folio+'.pdf"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
-  res.end(rows[0].pdf_documento);
- }catch(e){next(e)}
-});
-router.delete('/:id',async(req,res,next)=>{
- try{
-  if(!validId(req.params.id))return res.status(400).json({ok:false,mensaje:'Receta inválida.'});
-  const [result]=await pool.query('DELETE FROM recetas_clinicas WHERE id_receta=?',[req.params.id]);
-  if(!result.affectedRows)return res.status(404).json({ok:false,mensaje:'Receta no encontrada.'});
-  res.json({ok:true});
- }catch(e){next(e)}
-});
+async function list(req,res,id=null){
+ const q=String(req.query.q??'').trim().slice(0,180),size=Number(req.query.size)===3?3:5;
+ const requested=Math.max(1,Math.min(1000000,Math.floor(Number(req.query.page)||1)));
+ const clauses=["(LOCATE(?,COALESCE(r.paciente_nombre,CONCAT_WS(' ',p.nombres,p.apellido_paterno,p.apellido_materno)))>0 OR LOCATE(?,r.folio)>0 OR LOCATE(?,r.titulo)>0 OR LOCATE(?,COALESCE(r.diagnostico,''))>0)"],params=[q,q,q,q];
+ if(id){clauses.push('r.id_paciente=?');params.push(id);}
+ const where=' FROM recetas_clinicas r JOIN pacientes p ON p.id_paciente=r.id_paciente WHERE '+clauses.join(' AND ');
+ const [counts]=await pool.query('SELECT COUNT(*) AS total'+where,params),total=Number(counts[0].total),pages=Math.max(1,Math.ceil(total/size)),page=Math.min(requested,pages);
+ const [items]=await pool.query('SELECT '+fields+where+' ORDER BY r.id_receta DESC LIMIT ? OFFSET ?',[...params,size,(page-1)*size]);
+ res.json({ok:true,items,total,page,pages});
+}
+router.get('/',run((req,res)=>list(req,res)));
+router.get('/pacientes/:id',run((req,res)=>validId(req.params.id)?list(req,res,req.params.id):fail(res,400,'Paciente inválido.')));
+router.get('/pacientes/:id/datos',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Paciente inválido.');
+ const p=await patient(req.params.id);if(!p)return fail(res,404,'Paciente no encontrado.');
+ const fecha=mexicoDay();res.json({ok:true,...p,fecha,edad:ageAt(p.nacimiento,fecha)});
+}));
+async function documentData(req,res,id,previous=null){
+ const d=normalize(req.body);if(!d){fail(res,400,'Revisa las indicaciones, el formato y los datos profesionales.');return null;}
+ const p=await patient(id);if(!p){fail(res,404,'Paciente no encontrado.');return null;}
+ const fecha=mexicoDay(),edad=ageAt(p.nacimiento,fecha);
+ if(!edad){fail(res,400,'Registra una fecha de nacimiento válida en el expediente del paciente.');return null;}
+ return {...d,paciente:previous?previous.paciente:p.paciente,fecha,edad};
+}
+router.post('/pacientes/:id',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Paciente inválido.');
+ const d=await documentData(req,res,req.params.id);if(!d)return;
+ const folio='SSL-RX-'+d.fecha.replace(/-/g,'')+'-'+crypto.randomBytes(5).toString('hex').toUpperCase();
+ const titulo=d.texto.split('\n').find(x=>x.trim()).trim().slice(0,120);
+ const pdf=await pdfOf({...d,folio});
+ const [r]=await pool.query('INSERT INTO recetas_clinicas (id_paciente,folio,titulo,texto,profesional,cedula,pdf_documento,diagnostico,formato_json,fecha_receta,paciente_nombre) VALUES (?,?,?,?,?,?,?,?,?,?,?)',[req.params.id,folio,titulo,d.texto,d.profesional||null,d.cedula||null,pdf,d.diagnostico||null,JSON.stringify(d.blocks),d.fecha,d.paciente]);
+ res.status(201).json({ok:true,idReceta:r.insertId,folio});
+}));
+router.post('/pacientes/:id/preview',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Paciente inválido.');
+ const d=await documentData(req,res,req.params.id);if(!d)return;
+ res.type('application/pdf').end(await pdfOf({...d,folio:'VISTA PREVIA'}));
+}));
+router.post('/:id/preview',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
+ const r=await detail(req.params.id);if(!r)return fail(res,404,'Receta no encontrada.');
+ const d=await documentData(req,res,r.idPaciente,r);if(!d)return;
+ res.type('application/pdf').end(await pdfOf({...d,folio:r.folio}));
+}));
+router.get('/:id',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
+ const r=await detail(req.params.id);if(!r)return fail(res,404,'Receta no encontrada.');
+ const fecha=mexicoDay();res.json({ok:true,...r,fechaActual:fecha,edad:ageAt(r.nacimiento,fecha)});
+}));
+router.put('/:id',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
+ const r=await detail(req.params.id);if(!r)return fail(res,404,'Receta no encontrada.');
+ if(req.body?.version!==Number(r.version))return fail(res,409,'La receta cambió. Vuelve a abrir la edición.');
+ if(req.body.idPaciente!==undefined&&String(req.body.idPaciente)!==String(r.idPaciente))return fail(res,400,'No se puede cambiar el paciente de una receta.');
+ const d=await documentData(req,res,r.idPaciente,r);if(!d)return;
+ const pdf=await pdfOf({...d,folio:r.folio}),titulo=d.texto.split('\n').find(x=>x.trim()).trim().slice(0,120);
+ const [result]=await pool.query('UPDATE recetas_clinicas SET titulo=?,texto=?,profesional=?,cedula=?,pdf_documento=?,diagnostico=?,formato_json=?,fecha_receta=?,paciente_nombre=?,version=version+1 WHERE id_receta=? AND version=?',[titulo,d.texto,d.profesional||null,d.cedula||null,pdf,d.diagnostico||null,JSON.stringify(d.blocks),d.fecha,d.paciente,req.params.id,r.version]);
+ if(!result.affectedRows)return fail(res,409,'La receta cambió. Vuelve a abrir la edición.');
+ res.json({ok:true,idReceta:r.idReceta,folio:r.folio});
+}));
+router.get('/:id/pdf',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
+ const [rows]=await pool.query('SELECT folio,pdf_documento FROM recetas_clinicas WHERE id_receta=? LIMIT 1',[req.params.id]);
+ if(!rows.length)return fail(res,404,'Receta no encontrada.');
+ res.set({'Content-Type':'application/pdf','Content-Disposition':'inline; filename="'+rows[0].folio+'.pdf"','X-Content-Type-Options':'nosniff'});res.end(rows[0].pdf_documento);
+}));
+router.delete('/:id',run(async(req,res)=>{
+ if(!validId(req.params.id))return fail(res,400,'Receta inválida.');
+ const [r]=await pool.query('DELETE FROM recetas_clinicas WHERE id_receta=?',[req.params.id]);if(!r.affectedRows)return fail(res,404,'Receta no encontrada.');res.json({ok:true});
+}));
 module.exports=router;
