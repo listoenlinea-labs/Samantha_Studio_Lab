@@ -43,6 +43,6 @@ router.post('/movimientos',async(req,res,next)=>{
 });
 router.post('/movimientos/:id/anular',async(req,res,next)=>{
  try{const id=Number(req.params.id),reason=String(req.body?.motivo||'').trim();if(!Number.isSafeInteger(id)||id<1||!reason||reason.length>250)return invalid(res,'Indica el motivo de anulación.');
- const [r]=await pool.query('UPDATE ssl_finance_movements SET voided_at=CURRENT_TIMESTAMP,void_reason=? WHERE id=? AND voided_at IS NULL',[reason,id]);if(!r.affectedRows)return res.status(409).json({ok:false,mensaje:'Movimiento inexistente o ya anulado.'});res.json({ok:true});}catch(e){next(e);}
+ const conn=await pool.getConnection();try{await conn.beginTransaction();const [rows]=await conn.execute('SELECT id,voided_at FROM ssl_finance_movements WHERE id=? FOR UPDATE',[id]);if(!rows.length||rows[0].voided_at){await conn.rollback();return res.status(409).json({ok:false,mensaje:'Movimiento inexistente o ya anulado.'});}await require('../stores/cfdi-mysql').guardAccount(conn,id);await conn.execute('UPDATE ssl_finance_movements SET voided_at=CURRENT_TIMESTAMP,void_reason=? WHERE id=?',[reason,id]);await conn.commit();res.json({ok:true});}catch(err){await conn.rollback();if(err.code==='CFDI_ACCOUNT_LOCKED')return res.status(409).json({ok:false,mensaje:'Este ingreso tiene una solicitud fiscal. Consulta Facturación antes de anular.'});throw err;}finally{conn.release();}}catch(e){next(e);}
 });
 module.exports=router;

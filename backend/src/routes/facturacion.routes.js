@@ -1,0 +1,17 @@
+'use strict';
+const router=require('express').Router(),crypto=require('node:crypto'),{rateLimit}=require('express-rate-limit'),auth=require('../middleware/auth'),f=require('../services/cfdi'),store=require('../stores/cfdi-mysql');
+router.use((req,res,next)=>{res.set('Cache-Control','private, no-store');if(!auth.session(req,res))return res.status(401).json({ok:false,error:'AUTH_REQUIRED'});next();});
+const run=fn=>async(req,res)=>{try{await fn(req,res,f.config());}catch(e){res.status(e.status||503).json({ok:false,error:e.status?e.code:e.code==='ER_NO_SUCH_TABLE'?'CFDI_MIGRATION_REQUIRED':'CFDI_UNAVAILABLE'});}};
+const configured=()=>typeof process.env.CFDI_ACCESS_KEY==='string'&&process.env.CFDI_ACCESS_KEY.length>=16;
+const equal=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());
+router.get('/estado',run(async(req,res,c)=>{const installed=await store.available();res.json({ok:true,configured:installed,enabled:installed&&c.ready,accessConfigured:configured()});}));
+router.use(rateLimit({windowMs:15*60*1000,limit:15,skipSuccessfulRequests:true,standardHeaders:'draft-8',legacyHeaders:false}));
+router.use((req,res,next)=>{const key=req.get('x-ssl-fiscal-key')||'';if(!configured()||key.length>512||!equal(key,process.env.CFDI_ACCESS_KEY))return res.status(403).json({ok:false,error:'CFDI_ACCESS_REQUIRED'});if(!['GET','HEAD'].includes(req.method)&&!auth.sameOrigin(req))return res.status(403).json({ok:false,error:'ORIGIN_DENIED'});next();});
+router.get('/acceso',run(async(req,res,c)=>res.json({ok:true,canRecover:c.ready})));
+router.get('/cuentas',run(async(req,res)=>res.json({ok:true,items:await store.accounts(req.query.q)})));
+router.get('/cuentas/:id',run(async(req,res,c)=>res.json({ok:true,...await store.inspect(req.params.id,c)})));
+router.get('/facturas',run(async(req,res)=>res.json({ok:true,...await store.list(req.query.q,Number(req.query.offset||0),String(req.query.estado||''))})));
+router.post('/cuentas/:id/timbrar',run(async(req,res,c)=>res.json({ok:true,invoice:await store.issue(req.params.id,req.body,c,'acceso-fiscal-compartido')})));
+router.post('/facturas/:id/recuperar',run(async(req,res,c)=>res.json({ok:true,invoice:await store.recover(req.params.id,req.body?.providerId,c)})));
+router.get('/facturas/:id/:format',run(async(req,res)=>{const fmt=req.params.format;if(!['xml','pdf'].includes(fmt))return res.status(400).json({error:'INVALID_INPUT'});const row=await store.find(req.params.id,true);if(row.estado!=='TIMBRADA'||!row[fmt])return res.status(409).json({error:'CFDI_FILE_PENDING'});res.set({'Content-Type':fmt==='pdf'?'application/pdf':'application/xml','Content-Disposition':'attachment; filename="'+row.uuid+'.'+fmt+'"','X-Content-Type-Options':'nosniff'}).end(row[fmt]);}));
+module.exports=router;
