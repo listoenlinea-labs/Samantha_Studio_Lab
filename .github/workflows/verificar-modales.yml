@@ -25,3 +25,9 @@ jobs:
           node --test backend/test/recipe-signature.test.js
       - name: Regresiones de modales y odontograma
         run: node --test backend/test/action-dialogs.test.js backend/test/dental-ui-parity.test.js
+
+      - name: Verificar asistente de navegación
+        run: |
+          node --check docs/assets/js/global-search.js
+          node --input-type=module --check < docs/assets/js/assistant.js
+          node --test backend/test/assistant.test.js

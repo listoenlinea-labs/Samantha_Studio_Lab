@@ -169,7 +169,7 @@
       <header class="ph-header">
         <button type="button" id="phSidebarToggle" class="ph-menu-toggle" aria-controls="phClinicalSidebar" aria-expanded="true" aria-label="Mostrar u ocultar menú del expediente">‹</button>
         <a href="pacientes.html" class="ph-brand"><img src="assets/img/logo-ssl.svg" alt=""><span><strong>samantha's studio lab</strong><small>CONSULTORIO DENTAL</small></span></a>
-        <div class="ph-top-actions"><button type="button" id="globalSearchToggle" class="ph-menu-toggle" aria-label="Buscar" aria-haspopup="dialog" aria-expanded="false" aria-controls="globalSearchPanel">⌕</button><a class="ph-return" href="pacientes.html">← Volver a pacientes</a></div>
+        <div class="ph-top-actions"><button type="button" id="globalSearchToggle" class="ph-menu-toggle" aria-label="Buscar" aria-haspopup="dialog" aria-expanded="false" aria-controls="globalSearchPanel"><svg class="ssl-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button><a class="ph-return" href="pacientes.html">← Volver a pacientes</a></div>
       </header>
       <main class="ph-layout">
         <aside class="ph-sidebar" id="phClinicalSidebar"><section class="ph-profile"><div class="ph-profile-cover"></div>${avatar(patient)}<h1>${escapeHtml(patient.nombreCompleto)}</h1><p>${patient.edad ?? 'Edad no registrada'}${patient.edad !== null ? ' años' : ''}</p><small>Creado el ${formatDate(patient.creadoAt)}</small><div class="ph-contact"><a href="${patient.telefono ? `tel:${escapeHtml(patient.telefono)}` : '#'}">☎</a><a href="${patient.correo ? `mailto:${escapeHtml(patient.correo)}` : '#'}">✉</a><button id="phMoreButton">⋮</button></div><div class="ph-more-menu" id="phMoreMenu" hidden><a href="pacientes.html">Editar datos y foto</a><button data-notify="La descarga del expediente se habilitará en Archivos">Descargar expediente</button></div></section>
@@ -803,7 +803,7 @@
       window.dispatchEvent(new Event('ssl:ready'));
       // Enlace directo a Prescripciones: editor y PDFs privados por paciente.
       const requestedView=new URLSearchParams(window.location.search).get('view');
-      if(['prescriptions','files','radiographs','media'].includes(requestedView)) await activateView(requestedView);
+      if(['prescriptions','files','radiographs','media','odontogram','perio'].includes(requestedView)) await activateView(requestedView);
       else await renderFiliation();
     } catch (error) {
       app.innerHTML = `<main class="ph-fatal"><h1>No se pudo abrir el expediente</h1><p>${escapeHtml(error.message)}</p><a href="pacientes.html">Volver a pacientes</a></main>`;
