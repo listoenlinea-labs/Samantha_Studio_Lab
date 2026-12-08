@@ -1,3 +1,5 @@
+> **PAUSADO (2026-12-08).** API fiscal deshabilitada; no ejecutar migración ni configurar Facturama por ahora. Se conservan código y registros existentes. Reactivar mediante un nuevo PR.
+
 # Facturación CFDI · Samantha Studio Lab
 
 Adaptación de HospitalOS y Yerena: Administración → Facturación, acceso desde Finanzas y Asistente Listo, cuatro indicadores, búsqueda, datos fiscales, desglose, emisión, historial, XML/PDF y recuperación. Paleta lavanda/rosa y diseño adaptable.
