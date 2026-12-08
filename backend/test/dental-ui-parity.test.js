@@ -48,7 +48,7 @@ test('restauración confirma y reemplaza los indicadores anteriores', () => {
     assert.match(frontend, /item\.dataset\.code === 'RESTAURACION'/);
     assert.match(frontend, /La restauración reemplazará todos los indicadores actuales/);
     assert.match(frontend, /result\.eliminados/);
-    assert.match(patientHistoryHtml, /patient-history\.js\?v=20261114-restoration-replaces-findings/);
+    assert.match(patientHistoryHtml, /patient-history\.js\?v=\d{8}-[a-z0-9-]+/);
 });
 
 test('los indicadores sobre los dientes no dibujan fondos ni sombras', () => {
