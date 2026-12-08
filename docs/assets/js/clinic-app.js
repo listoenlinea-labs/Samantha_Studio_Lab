@@ -253,8 +253,8 @@
             <div class="ssl-mobile-drawer-bottom"><div class="ssl-mobile-drawer-account"><span>SS</span><div><strong>Samantha Studio</strong><small>${esc(role)}</small></div></div></div>
           </nav>
           <div class="dc-header-tools">
-            <button class="dc-search" id="globalSearchToggle" type="button" aria-label="Buscar en la aplicación" aria-haspopup="dialog" aria-expanded="false" aria-controls="globalSearchPanel">⌕ <span>Buscar</span></button>
-            <button class="dc-notification" data-toast="No tienes alertas críticas nuevas." aria-label="Notificaciones">♧<span></span></button>
+            <button class="dc-search" id="globalSearchToggle" type="button" aria-label="Buscar en la aplicación" aria-haspopup="dialog" aria-expanded="false" aria-controls="globalSearchPanel"><svg class="ssl-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg> <span>Buscar</span></button>
+            <button class="dc-notification" data-toast="No tienes alertas críticas nuevas." aria-label="Notificaciones" type="button"><svg class="ssl-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button>
             <div class="dc-profile"><span class="dc-avatar">SS</span><span class="dc-profile-copy"><strong>Samantha Studio</strong><small>${role}</small></span></div>
           </div>
         </header>
@@ -2873,6 +2873,12 @@
   (renderers[page] || renderLiveDashboard)();
   bindCommon();
   window.dispatchEvent(new Event('ssl:ready'));
+  // Abrir un formulario existente únicamente después de elegir esa acción.
+  const assistantUrl=new URL(location.href),assistantAction=assistantUrl.searchParams.get('asistente');
+  if(assistantAction){assistantUrl.searchParams.delete('asistente');history.replaceState(null,'',assistantUrl.href);
+    if(page==='agenda'&&assistantAction==='nueva-cita'&&['Administrador','Recepcionista'].includes(currentRole()))document.querySelector('.dc-agenda-create[data-modal="appointment"]')?.click();
+    if(page==='pacientes'&&assistantAction==='nuevo-paciente')document.querySelector('[data-modal="patient"]')?.click();
+  }
   if (page === 'agenda') {
     const id = Number(new URLSearchParams(location.search).get('cita'));
     if (Number.isSafeInteger(id) && id > 0 && agendaRecords.some((item) => Number(item.idCita) === id)) {

@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="assets/css/samantha-session.css?v=20261204-profile">
 <link rel="stylesheet" href="assets/css/samantha-action-dialogs.css?v=20261206-v1">
 <script src="assets/js/samantha-action-dialogs.js?v=20261206-v1"></script>
+<style>.ph-top-actions #globalSearchToggle{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;color:#68517f}.ph-top-actions .ssl-header-icon{display:block;width:22px;height:22px}</style>
 </head><body class="ph-body recordatorios-body">
-<header class="ph-header"><a class="ph-brand" href="index.html"><img src="assets/img/logo-ssl.svg" alt=""><span><strong>samantha's studio lab</strong><small>CONFIGURACIÓN CLÍNICA</small></span></a><div class="ph-top-actions"><a href="agenda.html" class="ph-return">← Volver a la agenda</a></div></header>
+<header class="ph-header"><a class="ph-brand" href="index.html"><img src="assets/img/logo-ssl.svg" alt=""><span><strong>samantha's studio lab</strong><small>CONFIGURACIÓN CLÍNICA</small></span></a><div class="ph-top-actions"><button type="button" id="globalSearchToggle" class="ph-menu-toggle" aria-label="Buscar" aria-haspopup="dialog" aria-expanded="false" aria-controls="globalSearchPanel"><svg class="ssl-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button><a href="agenda.html" class="ph-return">← Volver a la agenda</a></div></header>
 <main class="ph-reminders-main">
 <div class="ph-clinical-heading"><span class="ph-eyebrow">AGENDA · COMUNICACIÓN</span><h2>Recordatorios automáticos</h2><p>Configura avisos de citas, consentimientos y seguimiento de entregas.</p></div>
 <div id="remindersNotice" class="ph-reminder-notice" role="status" hidden></div>
@@ -34,4 +35,5 @@
 <section class="ph-card ph-reminder-log"><div class="ph-reminder-log-header"><div><h2>Historial de envíos</h2><p>Últimos 100 intentos. Se evita el envío duplicado por cita, canal y periodo.</p></div><button type="button" id="refreshReminderLog">Actualizar</button></div>
 <div class="ph-reminder-log-scroll"><table><thead><tr><th>Paciente</th><th>Cita</th><th>Canal</th><th>Aviso</th><th>Estado</th><th>Registro</th></tr></thead><tbody id="reminderLogRows"><tr><td colspan="6">Consultando…</td></tr></tbody></table></div></section>
 </main><script defer src="assets/js/samantha-session.js?v=20261204-profile-dialogs-v1"></script>
+<script defer src="assets/js/global-search.js?v=20261208-assistant"></script>
 </body></html>
