@@ -7,7 +7,7 @@
   ['index.html','Inicio'],['agenda.html','Agenda'],['pacientes.html','Pacientes'],
   ['recetas.html','Recetas PDF'],['operacion.html','Operación clínica'],['tratamientos.html','Tratamientos'],
   ['seguimientos.html','Seguimientos'],['radiografias.html','Radiografías'],
-  ['recordatorios.html','Recordatorios'],['finanzas.html','Finanzas'],
+  ['recordatorios.html','Recordatorios'],['finanzas.html','Finanzas'],['facturacion.html','Facturación'],
   ['reportes.html','Reportes'],['configuracion.html','Configuración'],['inventario.html','Inventario']
  ];
  const current=location.pathname.split('/').pop();

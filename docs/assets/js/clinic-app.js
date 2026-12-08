@@ -107,6 +107,13 @@
     permissions: ['Administrador']
   },
   {
+    id: 'facturacion',
+    label: 'Facturación',
+    href: 'facturacion.html',
+    icon: '▤',
+    permissions: ['Administrador']
+  },
+  {
     id: 'reportes',
     label: 'Reportes',
     href: 'reportes.html',
@@ -132,6 +139,7 @@
     inventario: ['Insumos', 'Inventario inteligente'],
     radiografias: ['Samantha Studio RX', 'Estudios radiográficos'],
     finanzas: ['Acceso administrador', 'Finanzas y cuentas por cobrar'],
+    facturacion: ['Acceso fiscal', 'Facturación CFDI'],
     reportes: ['Metas configurables', 'Reportes operativos'],
     configuracion: ['Seguridad', 'Usuarios y permisos'],
     recetas: ['Prescripciones', 'Recetas médicas PDF'],
@@ -184,7 +192,7 @@
     return localStorage.getItem('ssl-active-role') || 'Administrador';
   }
 
-  const navIconPaths = {"dashboard":"<path d=\"m3 10 9-7 9 7v10h-6v-7H9v7H3z\"/>","agenda":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2\"/>","pacientes":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1\"/>","clinica":"<path d=\"M20.8 5.6a5.4 5.4 0 0 0-7.6 0L12 6.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z\"/><path d=\"M4 12h5l2-4 3 7 2-3h4\"/>","administracion":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M3 10h18M7 15h4m4 0h2\"/>","inventario":"<path d=\"m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10m-5-16 9 4\"/>"};
+  const navIconPaths = {"facturacion":"<path d=\"M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h6m-6 4h4\"/>","dashboard":"<path d=\"m3 10 9-7 9 7v10h-6v-7H9v7H3z\"/>","agenda":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2\"/>","pacientes":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1\"/>","clinica":"<path d=\"M20.8 5.6a5.4 5.4 0 0 0-7.6 0L12 6.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 22l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z\"/><path d=\"M4 12h5l2-4 3 7 2-3h4\"/>","administracion":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"15\" rx=\"2\"/><path d=\"M3 10h18M7 15h4m4 0h2\"/>","inventario":"<path d=\"m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10m-5-16 9 4\"/>"};
   navIconPaths.recordatorios='<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>';
   const navIcon = id => '<svg class="ssl-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(navIconPaths[id]||'<circle cx="12" cy="12" r="3"/>')+'</svg>';
   function navigation(role) {
@@ -199,7 +207,7 @@
       id: 'administracion',
       label: 'Administración',
       icon: '▦',
-      items: ['finanzas', 'reportes', 'configuracion']
+      items: ['finanzas', 'facturacion', 'reportes', 'configuracion']
     }];
     const badge = (count) => Number(count) > 0
       ? `<span class="nav-badge" aria-label="${Number(count)} notificaciones">${Number(count) > 99 ? '99+' : Number(count)}</span>` : '';
@@ -1354,6 +1362,7 @@
     seguimientos: renderLiveFollowups,
     inventario: renderInventory,
     finanzas: renderLiveFinance,
+    facturacion: ()=>shell('<div id="sslFiscal"></div>'),
     radiografias: renderRx,
     reportes: renderLiveReports,
     configuracion: renderConfig,

@@ -31,3 +31,13 @@ jobs:
           node --check docs/assets/js/global-search.js
           node --input-type=module --check < docs/assets/js/assistant.js
           node --test backend/test/assistant.test.js
+
+      - name: Verificar Facturación CFDI
+        run: |
+          node --check backend/src/services/cfdi.js
+          node --check backend/src/services/cfdi-provider.js
+          node --check backend/src/stores/cfdi-mysql.js
+          node --check backend/src/routes/facturacion.routes.js
+          node --check backend/src/routes/finanzas.routes.js
+          node --input-type=module --check < docs/assets/js/samantha-facturacion.js
+          node --test backend/test/cfdi.test.js
