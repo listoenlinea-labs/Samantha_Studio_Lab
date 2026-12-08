@@ -47,6 +47,6 @@ async function guardAccount(conn,id){
  if(!id)return;
  // Called under the same account lock as reserve. Existing invoices remain protected even if live mode is off.
  try{const [r]=await q(conn,'SELECT id FROM ssl_facturas WHERE movimiento_id=? FOR UPDATE',[id]);if(r)throw fault('CFDI_ACCOUNT_LOCKED',409);}
- catch(e){if(e.code!=='ER_NO_SUCH_TABLE'||process.env.CFDI_LIVE_ENABLED==='true')throw e;}
+ catch(e){if(e.code!=='ER_NO_SUCH_TABLE')throw e;}
 }
 module.exports={available,accounts,list,inspect,issue,recover,find,guardAccount};

@@ -1,7 +1,6 @@
 function engine(){
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
  const rules=[
- ['facturacion','view','Facturación',/\b(facturas?|facturacion|facturar|cfdi|timbrar|rfc|xml)\b/],
  ['recordatorios','view','Recordatorios',/\b(recordatorios?|notificaciones?|whatsapp|avisar)\b/],
  ['agenda','new-appointment','Agendar cita',/\b(agendar|programar|reservar|nueva cita|crear cita|dar cita|registrar cita)\b/],
  ['agenda','view','Consultar agenda',/\b(agenda|citas?|horarios?|reagendar|cancelar cita|mover cita|sillas?)\b/],
@@ -93,7 +92,7 @@ export function mount({launch,role,allowed,today,go,notify,lookup,modules}){
  const $=s=>overlay.querySelector(s),panel=$('.ssl-as-panel'),scroll=$('.ssl-as-scroll'),start=$('.ssl-as-start'),log=$('.ssl-as-log'),quick=$('.ssl-as-quick'),results=$('.ssl-as-search-results'),search=$('input'),searchWrap=$('.ssl-as-search-wrap'),composer=$('.ssl-as-composer'),field=$('textarea'),sendBtn=$('.ssl-as-send'),tabs=[...overlay.querySelectorAll('.ssl-as-tabs button')];
  let state={},frame=0,overflow='',priorFocus=null,priorInert=false;
  const shell=document.getElementById('app')||document.getElementById('patientHistoryApp'),mobile=()=>matchMedia('(max-width:820px), (pointer:coarse)').matches;
- const suggestions=[['facturacion','Emitir factura','CFDI y comprobantes','doc'],['agenda','Agendar cita','Selecciona paciente y horario','calendar'],['agenda','¿Qué citas tengo mañana?','Consulta tu agenda','calendar'],['pacientes','Registrar paciente','Crear ficha de paciente','people'],['pacientes','Abrir odontograma','Buscar expediente','heart'],['pacientes','Ver periodontograma','Buscar expediente','heart'],['recetas','Hacer receta','Editor y PDF','doc'],['tratamientos','Ver tratamientos','Catálogo y costos','heart'],['seguimientos','Ver seguimientos','Tareas y avisos','bell'],['inventario','Ver inventario','Insumos del consultorio','doc'],['finanzas','Registrar pago','Finanzas y caja','wallet'],['reportes','Ver reportes','Indicadores','doc'],['recordatorios','Ver recordatorios','Correo y WhatsApp','bell']];
+ const suggestions=[['agenda','Agendar cita','Selecciona paciente y horario','calendar'],['agenda','¿Qué citas tengo mañana?','Consulta tu agenda','calendar'],['pacientes','Registrar paciente','Crear ficha de paciente','people'],['pacientes','Abrir odontograma','Buscar expediente','heart'],['pacientes','Ver periodontograma','Buscar expediente','heart'],['recetas','Hacer receta','Editor y PDF','doc'],['tratamientos','Ver tratamientos','Catálogo y costos','heart'],['seguimientos','Ver seguimientos','Tareas y avisos','bell'],['inventario','Ver inventario','Insumos del consultorio','doc'],['finanzas','Registrar pago','Finanzas y caja','wallet'],['reportes','Ver reportes','Indicadores','doc'],['recordatorios','Ver recordatorios','Correo y WhatsApp','bell']];
  const can=view=>allowed(view);
  const nav=()=>modules().map(m=>[m.view,m.label,'Abrir sección',({agenda:'calendar',pacientes:'people',recetas:'doc',finanzas:'wallet',recordatorios:'bell',configuracion:'gear'})[m.view]||'doc']);
  let request=0,controller=null,timer=0,mode='assistant';
