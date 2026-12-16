@@ -26,7 +26,7 @@ test('estados y sillas conservan categorías visibles incluso en cero',()=>{
  const a=bars([],appointmentStates),b=bars([],chairLabels),c=bars([{label:'B',total:7}],chairLabels);
  assert.equal((a.match(/class="sr-bar-svg"/g)||[]).length,7);
  assert.equal((b.match(/class="sr-bar-svg"/g)||[]).length,4);
- assert.match(b,/Silla A/);assert.match(b,/Silla B/);assert.match(b,/Silla C/);
+ assert.match(b,/Blanco/);assert.match(b,/Morado/);assert.match(b,/Rosa/);
  assert.match(b,/Sin registros en el periodo/);assert.match(c,/>7<\/strong>/);
  assert.doesNotMatch(c,/style=/);assert.throws(()=>bars(null,chairLabels));
 });
@@ -36,7 +36,7 @@ test('filtros móviles separados, botón en fila propia e indicadores centrados'
  assert.match(css,/sr-period button\{grid-column:1\/-1;width:100%/);
  assert.match(css,/sr-kpi\{text-align:center;justify-items:center/);
  assert.match(css,/sr-kpi small\{width:100%;text-align:center/);
- assert.match(html,/samantha-reportes\.js\?v=20261204-reports-desktop-kpis/);
+ assert.match(html,/samantha-reportes\.js\?v=20261216-chair-colors/);
  assert.match(html,/samantha-reportes\.css\?v=20261204-reports-desktop-kpis/);
 });
 

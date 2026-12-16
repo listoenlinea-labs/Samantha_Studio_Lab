@@ -29,7 +29,8 @@ router.post('/:id/archivos',express.raw({type:()=>true,limit:MAX_ADVANCED}),asyn
   if(!idOk(req.params.id))return res.status(400).json({ok:false,mensaje:'Paciente inválido.'});
   if(!Buffer.isBuffer(req.body))return res.status(400).json({ok:false,mensaje:'Selecciona un archivo binario.'});
   const categoria=String(req.query.categoria||'').toUpperCase();
-  const {nombre,mime,size}=validateFile({buffer:req.body,filename:req.query.nombre,category:categoria});
+  const tipoEstudio=String(req.query.tipoEstudio||'').trim().toUpperCase();
+  const {nombre,mime,size}=validateFile({buffer:req.body,filename:req.query.nombre,category:categoria,studyType:tipoEstudio});
   const descripcion=String(req.query.descripcion||'').trim();
   if(descripcion.length>500)return res.status(400).json({ok:false,mensaje:'Descripción demasiado larga (máximo 500 caracteres).'});
   const [p]=await pool.query('SELECT id_paciente FROM pacientes WHERE id_paciente=? LIMIT 1',[req.params.id]);

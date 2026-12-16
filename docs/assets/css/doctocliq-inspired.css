@@ -2620,9 +2620,19 @@ th {
   box-shadow: 0 5px 14px rgba(38, 61, 73, .05);
 }
 
-.dc-chair-card.camitas {
+.dc-chair-card.blanca {
+  border-color: #d9e7ea;
+  background: linear-gradient(155deg, #fff, #f6fafb);
+}
+
+.dc-chair-card.morada {
   border-color: var(--brand-lavender);
   background: linear-gradient(155deg, var(--brand-lilac-soft), #fff);
+}
+
+.dc-chair-card.rosa {
+  border-color: #f0c9d6;
+  background: linear-gradient(155deg, #fff0f5, #fff);
 }
 
 .dc-chair-card-head {
@@ -2668,16 +2678,20 @@ th {
   background: var(--sage-100);
 }
 
-.dc-chair-card.camitas .dc-chair-rule,
 .appointment-chair.chair-a {
+  color: #46616a;
+  background: #f4f8f9;
+  border: 1px solid #d9e7ea;
+}
+
+.appointment-chair.chair-b {
   color: var(--brand-lavender-ink);
   background: var(--brand-lilac-soft);
 }
 
-.appointment-chair.chair-b,
 .appointment-chair.chair-c {
-  color: var(--brand-sage-ink);
-  background: var(--sage-100);
+  color: #8a435c;
+  background: #fff0f5;
 }
 
 .dc-chair-capacity,
@@ -2714,7 +2728,7 @@ th {
   background: var(--brand-sage);
 }
 
-.dc-chair-card.camitas .dc-chair-progress span {
+.dc-chair-card.morada .dc-chair-progress span {
   background: var(--brand-lavender);
 }
 
@@ -2745,7 +2759,7 @@ th {
   font-weight: 850;
 }
 
-.dc-chair-card.camitas .dc-chair-slot time {
+.dc-chair-card.morada .dc-chair-slot time {
   color: var(--brand-lavender-ink);
 }
 

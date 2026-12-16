@@ -100,3 +100,46 @@ test('editar y eliminar una cita persiste cambios y conserva auditoría', async 
         await new Promise((resolve) => server.close(resolve));
     }
 });
+
+test('crear cita acepta las clasificaciones solicitadas con cualquier silla', async () => {
+    const previousConnection = pool.getConnection;
+    const inserts = [];
+    pool.getConnection = async () => ({
+        beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {},
+        query: async (sql, params) => {
+            if (sql.includes('FROM pacientes')) return [[{ id_paciente: 7 }]];
+            if (sql.includes('SELECT id_cita')) return [[]];
+            if (sql.startsWith('INSERT INTO citas')) { inserts.push(params); return [{ insertId: 80 + inserts.length }]; }
+            return [{ affectedRows: 1 }];
+        }
+    });
+    const app = express();
+    app.use(express.json());
+    app.use('/api/clinica', routes);
+    const server = app.listen(0);
+    try {
+        const url = `http://127.0.0.1:${server.address().port}/api/clinica/citas`;
+        const types = [
+            ['no_cooperador', 'A', 'Px no cooperador'],
+            ['camita', 'B', 'Px de camita'],
+            ['ta', 'C', 'Px de TA'],
+            ['sindrome_down', 'A', 'Px Síndrome de Down']
+        ];
+        for (const [tipoCita, silla] of types) {
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idPaciente: 7, fecha: '2026-12-18', hora: '10:00', duracionMinutos: 30,
+                    doctor: 'Dra. Samantha', tratamiento: 'Consulta', tipoCita, silla }) });
+            assert.equal(response.status, 201);
+        }
+        assert.deepEqual(inserts.map(params => params.at(-1)), ['A', 'B', 'C', 'A']);
+        for (let index = 0; index < types.length; index += 1) assert.match(inserts[index][5], new RegExp(types[index][2]));
+        assert.deepEqual(inserts.map(params => params[5].match(/Silla: (.+)/)[1]), ['Blanco', 'Morado', 'Rosa', 'Blanco']);
+        const invalid = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idPaciente: 7, fecha: '2026-12-18', hora: '11:00', duracionMinutos: 30,
+                doctor: 'Dra. Samantha', tratamiento: 'Consulta', tipoCita: 'inventado', silla: 'A' }) });
+        assert.equal(invalid.status, 400);
+    } finally {
+        pool.getConnection = previousConnection;
+        await new Promise((resolve) => server.close(resolve));
+    }
+});

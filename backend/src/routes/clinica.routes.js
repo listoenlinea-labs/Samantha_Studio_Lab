@@ -10,6 +10,14 @@ async function chairConflict(connection,chair,start,end,id=0){
 }
 
 const appointmentStates = ['PROGRAMADA', 'POR_CONFIRMAR', 'CONFIRMADA', 'EN_SALA', 'FINALIZADA', 'CANCELADA', 'NO_ASISTIO'];
+const appointmentTypes = Object.freeze({
+    general: 'Atención general',
+    no_cooperador: 'Px no cooperador',
+    camita: 'Px de camita',
+    ta: 'Px de TA',
+    sindrome_down: 'Px Síndrome de Down'
+});
+const chairNames = Object.freeze({ A: 'Blanco', B: 'Morado', C: 'Rosa' });
 const validDateTime = (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
     && !Number.isNaN(Date.parse(`${value}:00Z`));
 
@@ -44,17 +52,16 @@ router.post('/citas', async (req, res, next) => {
         ![30,45,60,90].includes(duration) ||
         !professional || professional.length > 160 ||
         !reason || reason.length > 255 || note.length > 3500 ||
-        !['general','camitas'].includes(type) ||
-        !['A','B','C'].includes(chair) ||
-        (type === 'camitas' ? chair !== 'A' : chair === 'A')) {
+        !Object.hasOwn(appointmentTypes, type) ||
+        !['A','B','C'].includes(chair)) {
         return res.status(400).json({ ok: false, mensaje: 'Revisa paciente, doctor, fecha, hora, tratamiento, duración y silla.' });
     }
     const endDate = new Date(startMillis + duration * 60000);
     const endText = endDate.toISOString().slice(0,19).replace('T',' ');
     const startSql = startText.replace('T',' ') + ':00';
     const comment = [
-        'Tipo de cita: ' + (type === 'camitas' ? 'Camitas' : 'Atención general'),
-        'Silla: ' + chair,
+        'Tipo de cita: ' + appointmentTypes[type],
+        'Silla: ' + chairNames[chair],
         note ? 'Complejidad / nota roja: ' + note : ''
     ].filter(Boolean).join('\n');
 

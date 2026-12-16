@@ -3,6 +3,12 @@
 (function(){
  'use strict';
  let current=null,selection=[],objectUrls=[],viewer=null,modeToken=0,controller=null,processing=false;
+ const studyTypes=Object.freeze({
+  PERIAPICAL:'Radiografía periapical',
+  PANORAMICA:'Panorámica',
+  LATERAL_CRANEO:'Lateral de cráneo',
+  OTRO:'Otro estudio'
+ });
  const $=id=>document.getElementById(id);
  const escape=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const bytes=x=>(Number(x||0)/1024/1024).toFixed(1)+' MB';
@@ -50,12 +56,13 @@
   catch(_){throw errors.networkError()}
   return errors.expectBlob(res,['application/pdf','application/dicom','application/zip','model/stl','model/obj','model/ply','video/*','audio/*','application/octet-stream','image/*']);
  }
- async function uploadFile(file,description,cat,progress){
+ async function uploadFile(file,description,cat,progress,studyType=''){
   const errors=window.SamanthaRequestErrors;
   const limit=/\.(stl|obj|ply|dcm|dicom|ima|zip|mp4|webm|mp3|wav|ogg)$/i.test(file.name)?14:5;
   if(file.size>limit*1024*1024)
    throw Error('El archivo pesa '+bytes(file.size)+'; el máximo de almacenamiento para este formato es '+limit+' MB.');
   const query=new URLSearchParams({categoria:cat,nombre:file.name,descripcion:description||''});
+  if(studyType)query.set('tipoEstudio',studyType);
   let res;
   try{
    res=await fetch(apiUrl()+'?'+query,{
@@ -76,13 +83,19 @@
  function formHtml(mode){
   const radio=mode==='radiographs',all=mode==='media',isMedia=radio||all;
   const inputAccept=all?'.pdf,.jpg,.jpeg,.png,.webp,.gif,.tif,.tiff,.bmp,.mp4,.webm,.mp3,.wav,.ogg,.dcm,.dicom,.ima,.stl,.obj,.ply,.zip':
-   radio?'.dcm,.dicom,.ima,.stl,.pdf,.jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,application/dicom,model/stl':'application/pdf,.pdf';
-  return '<section class="ssl-media-card"><h3>'+(all?'Agregar estudio o documento':radio?'Agregar radiografía 2D o modelo STL':'Agregar documento PDF')+'</h3>'+
+   radio?'.png,image/png':'application/pdf,.pdf';
+  const studyTypeField=radio?'<label>Tipo de estudio<select id="sslMediaStudyType" required>'+
+   '<option value="PERIAPICAL">Radiografía periapical · PNG</option>'+
+   '<option value="PANORAMICA">Panorámica · PDF</option>'+
+   '<option value="LATERAL_CRANEO">Lateral de cráneo · PDF</option>'+
+   '<option value="OTRO">Otro estudio</option></select></label>':'';
+  return '<section class="ssl-media-card"><h3>'+(all?'Agregar estudio o documento':radio?'Agregar radiografía o estudio':'Agregar documento PDF')+'</h3>'+
   '<form id="sslMediaUpload" class="ssl-media-form"><label>Seleccionar archivo<input id="sslMediaFile" type="file" accept="'+inputAccept+'" required></label>'+
+  studyTypeField+
   '<label>Descripción (opcional)<input id="sslMediaDescription" maxlength="500" placeholder="Tipo de estudio, fecha o anotación"></label>'+
   (all?'<button type="button" id="sslLocalPreview" class="ssl-media-secondary">Vista previa local, sin guardar</button>':'')+
   '<button class="ssl-media-primary" type="submit">Guardar en expediente</button></form>'+
-  '<p class="ssl-media-note">Guardado privado en MySQL · PDF e imágenes hasta 5 MB'+
+  '<p class="ssl-media-note">'+(radio?'Periapicales en PNG · Panorámicas y laterales de cráneo en PDF · ':'')+'Guardado privado en MySQL · PDF e imágenes hasta 5 MB'+
    (isMedia?'; DICOM, ZIP, modelos 3D, video y audio hasta 14 MB por archivo. Los archivos grandes pueden previsualizarse localmente sin subirlos.':
      ' · Solo PDF.')+'</p>'+
   (all?'<p class="ssl-media-note">Reproducción de MP4/WebM y MP3/WAV/OGG sujeta al códec del navegador. TIFF/BMP: descarga original.</p>':'')+'</section>';
@@ -487,15 +500,31 @@
    });
   }
   const fileForm=$('sslMediaUpload');
+  const studyType=$('sslMediaStudyType'),fileInput=$('sslMediaFile');
+  const syncStudyType=()=>{
+   if(!studyType||!fileInput)return;
+   fileInput.accept=studyType.value==='PERIAPICAL'?'.png,image/png':
+    ['PANORAMICA','LATERAL_CRANEO'].includes(studyType.value)?'.pdf,application/pdf':
+    '.dcm,.dicom,.ima,.stl,.pdf,.jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,application/dicom,model/stl';
+   fileInput.value='';
+  };
+  studyType?.addEventListener('change',syncStudyType);
   fileForm.addEventListener('submit',async e=>{
    e.preventDefault();
-   const file=$('sslMediaFile').files?.[0],button=fileForm.querySelector('button[type=submit]');
+   const file=fileInput.files?.[0],button=fileForm.querySelector('button[type=submit]');
    if(!file)return message('Selecciona un archivo.',true);
+   const selectedStudy=studyType?.value||'';
+   if(selectedStudy==='PERIAPICAL'&&!(file.type==='image/png'||/\.png$/i.test(file.name)))
+    return message('Las radiografías periapicales deben subirse en formato PNG.',true);
+   if(['PANORAMICA','LATERAL_CRANEO'].includes(selectedStudy)&&!(file.type==='application/pdf'||/\.pdf$/i.test(file.name)))
+    return message('Las panorámicas y laterales de cráneo deben subirse en formato PDF.',true);
    if(button.disabled)return;
    button.disabled=true;button.textContent='Guardando archivo…';
    try{
-    await uploadFile(file,$('sslMediaDescription').value.trim(),uploadCategory(file));
-    fileForm.reset();message('Archivo guardado en el expediente.');
+    const note=$('sslMediaDescription').value.trim();
+    const description=selectedStudy?[studyTypes[selectedStudy],note].filter(Boolean).join(' · '):note;
+    await uploadFile(file,description,uploadCategory(file),undefined,selectedStudy);
+    fileForm.reset();syncStudyType();message('Archivo guardado en el expediente.');
     try{await refresh()}catch(_){message('El archivo se guardó, pero no se pudo actualizar el listado. Recarga para consultarlo.',true)}
    }catch(err){message('No se confirmó el guardado: '+err.message,true)}
    finally{button.disabled=false;button.textContent='Guardar en expediente'}

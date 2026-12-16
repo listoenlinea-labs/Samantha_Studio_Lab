@@ -61,7 +61,7 @@ const allowedImages=new Set(['image/jpeg','image/png','image/webp','image/tiff',
 const allowedVideos=new Set(['video/mp4','video/webm']);
 const allowedAudio=new Set(['audio/mpeg','audio/wav','audio/ogg']);
 const allowedModels=new Set(['model/stl','model/obj','model/ply']);
-function validateFile({buffer,filename,category}){
+function validateFile({buffer,filename,category,studyType}){
  const nombre=publicName(filename);
  if(!['PDF','RADIOGRAFIA'].includes(category))throw bad('Categoría de archivo no permitida.');
  const mime=sniff(buffer);
@@ -71,6 +71,15 @@ function validateFile({buffer,filename,category}){
   mime==='application/dicom'||mime==='application/zip'||allowedModels.has(mime)||
   allowedImages.has(mime)||allowedVideos.has(mime)||allowedAudio.has(mime)||mime==='application/pdf';
  if(!allowed)throw bad('Formato no compatible. Admite PDF, imágenes JPG/PNG/WebP/GIF/TIFF/BMP, MP4/WebM, MP3/WAV/OGG, DICOM, ZIP CBCT y modelos STL/OBJ/PLY.');
+ const normalizedStudyType=String(studyType||'').trim().toUpperCase();
+ if(normalizedStudyType){
+  if(category!=='RADIOGRAFIA'||!['PERIAPICAL','PANORAMICA','LATERAL_CRANEO','OTRO'].includes(normalizedStudyType))
+   throw bad('Tipo de estudio no válido.');
+  if(normalizedStudyType==='PERIAPICAL'&&mime!=='image/png')
+   throw bad('Las radiografías periapicales deben subirse en formato PNG.');
+  if(['PANORAMICA','LATERAL_CRANEO'].includes(normalizedStudyType)&&mime!=='application/pdf')
+   throw bad('Las panorámicas y laterales de cráneo deben subirse en formato PDF.');
+ }
  const max=['application/zip','application/dicom',...allowedModels,...allowedVideos,...allowedAudio].includes(mime)?MAX_ADVANCED:MAX_STANDARD;
  if(buffer.byteLength>max)throw bad('Archivo demasiado grande (máximo '+max/(1024*1024)+' MB).',413);
  if(mime==='application/dicom'&&!/\.(dcm|dicom|ima)$/i.test(nombre))throw bad('DICOM requiere extensión .dcm, .dicom o .ima.');

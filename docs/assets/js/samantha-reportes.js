@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id),query=()=>new URLSearchParams({desde:sta
 async function api(path){const r=await fetch('/api/reportes/'+path,{credentials:'same-origin',cache:'no-store'});if(r.status===401){location.replace('/login.html');throw Error('Sesión finalizada.');}if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.mensaje||'No se pudo consultar el reporte.');}return r.json();}
 const empty='<p class="sr-empty">No hay registros para mostrar.</p>';
 const appointmentStates=[['PROGRAMADA','Programadas'],['POR_CONFIRMAR','Por confirmar'],['CONFIRMADA','Confirmadas'],['EN_SALA','En sala'],['FINALIZADA','Finalizadas'],['CANCELADA','Canceladas'],['NO_ASISTIO','No asistieron']];
-const chairLabels=[['A','Silla A'],['B','Silla B'],['C','Silla C'],['Sin asignar','Sin asignar']];
+const chairLabels=[['A','Blanco'],['B','Morado'],['C','Rosa'],['Sin asignar','Sin asignar']];
 const count=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<0||v===null||v===undefined)throw Error('El reporte contiene un valor no válido.');return n;};
 function chartRows(rows,labels){
  if(!Array.isArray(rows))throw Error('No se recibieron los datos de la gráfica.');

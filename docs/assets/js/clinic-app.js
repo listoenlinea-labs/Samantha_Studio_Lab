@@ -140,27 +140,30 @@
   let demoAppointments = [];
   let agendaRecords = [];
 
+  const chairNames = Object.freeze({ A: 'Blanco', B: 'Morado', C: 'Rosa' });
+  const chairName = (id) => chairNames[id] || id;
+
   const dentalChairs = [{
     id: 'A',
-    name: 'Silla A',
-    specialty: 'Silla de camitas',
-    rule: 'Exclusiva para citas de camitas',
+    name: 'Blanco',
+    specialty: 'Silla blanca',
+    rule: 'Disponible para cualquier tipo de cita',
     nextAvailable: '09:45',
-    tone: 'camitas'
+    tone: 'blanca'
   }, {
     id: 'B',
-    name: 'Silla B',
-    specialty: 'Atención general',
-    rule: 'No admite camitas',
+    name: 'Morado',
+    specialty: 'Silla morada',
+    rule: 'Disponible para cualquier tipo de cita',
     nextAvailable: '11:30',
-    tone: 'general'
+    tone: 'morada'
   }, {
     id: 'C',
-    name: 'Silla C',
-    specialty: 'Atención general',
-    rule: 'No admite camitas',
+    name: 'Rosa',
+    specialty: 'Silla rosa',
+    rule: 'Disponible para cualquier tipo de cita',
     nextAvailable: '09:00',
-    tone: 'general'
+    tone: 'rosa'
   }];
 
   let monthAppointmentEvents = [];
@@ -281,7 +284,7 @@
   }
 
   function appointmentRows(items = demoAppointments, clinical = false) {
-    return `<div class="agenda-day">${items.map((a) => `<article class="appointment ${a.kind}"><div class="appointment-time"><strong>${esc(a.time)}</strong><span>${a.minutes} min</span></div><div class="appointment-copy"><strong>${esc(a.patient)}</strong><span>${esc(a.treatment)} · ${esc(a.doctor)}</span>${a.chair ? `<span class="appointment-chair chair-${a.chair.toLowerCase()}">Silla ${a.chair}${a.chair === 'A' ? ' · Camitas' : ' · General'}</span>` : ''}${a.note ? `<span class="negative">● ${esc(a.note)}</span>` : ''}</div><div class="appointment-actions">${status(a.state, a.state === 'Confirmada' ? 'success' : 'warning')}${a.idCita ? `<button class="button soft" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(a.idCita)}">Ver cita</button>` : a.idPaciente ? `<a class="button soft" href="historial-paciente.html?id=${Number(a.idPaciente)}">Ver expediente</a>` : clinical ? button('Registrar', 'soft', `data-modal="procedure" data-patient="${esc(a.patient)}"`) : button('WhatsApp', 'soft', 'data-toast="Recordatorio preparado; requiere conectar WhatsApp Business API."')}</div></article>`).join('')}</div>`;
+    return `<div class="agenda-day">${items.map((a) => `<article class="appointment ${a.kind}"><div class="appointment-time"><strong>${esc(a.time)}</strong><span>${a.minutes} min</span></div><div class="appointment-copy"><strong>${esc(a.patient)}</strong><span>${esc(a.treatment)} · ${esc(a.doctor)}</span>${a.chair ? `<span class="appointment-chair chair-${a.chair.toLowerCase()}">Silla ${esc(chairName(a.chair))}</span>` : ''}${a.note ? `<span class="negative">● ${esc(a.note)}</span>` : ''}</div><div class="appointment-actions">${status(a.state, a.state === 'Confirmada' ? 'success' : 'warning')}${a.idCita ? `<button class="button soft" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(a.idCita)}">Ver cita</button>` : a.idPaciente ? `<a class="button soft" href="historial-paciente.html?id=${Number(a.idPaciente)}">Ver expediente</a>` : clinical ? button('Registrar', 'soft', `data-modal="procedure" data-patient="${esc(a.patient)}"`) : button('WhatsApp', 'soft', 'data-toast="Recordatorio preparado; requiere conectar WhatsApp Business API."')}</div></article>`).join('')}</div>`;
   }
 
   function chairAvailabilityBoard(items=[],error='') {
@@ -290,7 +293,7 @@
     return '<section class="dc-chair-section"><div class="dc-chair-section-head"><div><p class="eyebrow">Agenda del día seleccionado</p><h2>Reservas por silla</h2></div></div><div class="dc-chair-grid">'+dentalChairs.map(chair=>{
       const rows=items.filter(x=>x.chair===chair.id);
       return '<article class="dc-chair-card '+chair.tone+'"><div class="dc-chair-card-head"><div><span class="dc-chair-id">'+esc(chair.name)+'</span><h3>'+esc(chair.specialty)+'</h3></div></div><div class="dc-chair-capacity"><strong>'+rows.length+' citas</strong><span>'+rows.reduce((n,x)=>n+x.minutes,0)+' min reservados</span></div><div class="dc-chair-slots">'+(rows.length?rows.map(x=>'<button class="dc-chair-week-appointment" type="button" data-modal="appointmentDetails" data-appointment-id="'+Number(x.idCita)+'"><time>'+esc(x.time)+'</time><strong>'+esc(x.patient)+'</strong><span>'+esc(x.treatment)+'</span></button>').join(''):'<p class="dc-chair-empty">Sin reservas asignadas</p>')+'</div></article>';
-    }).join('')+'</div>'+(unassigned.length?'<section class="card"><h3>Citas pendientes de asignar silla</h3><p>Selecciona una cita para asignar A, B o C.</p>'+appointmentRows(unassigned)+'</section>':'')+'</section>';
+    }).join('')+'</div>'+(unassigned.length?'<section class="card"><h3>Citas pendientes de asignar silla</h3><p>Selecciona una cita para asignar Blanco, Morado o Rosa.</p>'+appointmentRows(unassigned)+'</section>':'')+'</section>';
   }
 
   function chairModeView() {
@@ -1373,7 +1376,7 @@
             <div class="field wide"><label for="editAppointmentReason">Motivo</label><input class="input" id="editAppointmentReason" name="motivo" maxlength="255" value="${esc(appointment.treatment)}" required></div>
             <div class="field"><label for="editAppointmentDoctor">Profesional</label><input class="input" id="editAppointmentDoctor" name="doctor" maxlength="160" value="${esc(appointment.doctor === 'Por asignar' ? '' : appointment.doctor)}"></div>
             <div class="field"><label for="editAppointmentStatus">Estado</label><select class="select" id="editAppointmentStatus" name="estado">${[['PROGRAMADA', 'Programada'], ['POR_CONFIRMAR', 'Por confirmar'], ['CONFIRMADA', 'Confirmada'], ['EN_SALA', 'En sala'], ['FINALIZADA', 'Finalizada'], ['NO_ASISTIO', 'No asistió']].map(([value, label]) => `<option value="${value}" ${appointment.rawState === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
-            <div class="field"><label for="editAppointmentChair">Silla asignada</label><select class="select" id="editAppointmentChair" name="silla" required><option value="" disabled ${!appointment.chair?'selected':''}>Seleccionar silla</option>${['A','B','C'].map(c=>`<option value="${c}" ${appointment.chair===c?'selected':''}>Silla ${c} · ${c==='A'?'Camitas':'General'}</option>`).join('')}</select></div>
+            <div class="field"><label for="editAppointmentChair">Silla asignada</label><select class="select" id="editAppointmentChair" name="silla" required><option value="" disabled ${!appointment.chair?'selected':''}>Seleccionar silla</option>${['A','B','C'].map(c=>`<option value="${c}" ${appointment.chair===c?'selected':''}>${chairName(c)}</option>`).join('')}</select></div>
             <div class="field wide"><label for="editAppointmentNote">Observaciones</label><textarea class="textarea" id="editAppointmentNote" name="comentario" maxlength="4000">${esc(appointment.comment || '')}</textarea></div>
           </div>
           <p id="appointmentActionError" class="negative" role="alert" hidden></p>
@@ -1391,7 +1394,7 @@
           <div><dt>Fecha</dt><dd>${esc(date)}</dd></div>
           <div><dt>Horario</dt><dd>${esc(appointment.time)}${appointment.endTime ? ` – ${esc(appointment.endTime)}` : ''} · ${appointment.minutes} min</dd></div>
           <div><dt>Motivo</dt><dd>${esc(appointment.treatment)}</dd></div>
-          <div><dt>Profesional</dt><dd>${esc(appointment.doctor)}</dd></div><div><dt>Silla</dt><dd>${appointment.chair?'Silla '+esc(appointment.chair):'Pendiente de asignar'}</dd></div>
+          <div><dt>Profesional</dt><dd>${esc(appointment.doctor)}</dd></div><div><dt>Silla</dt><dd>${appointment.chair?'Silla '+esc(chairName(appointment.chair)):'Pendiente de asignar'}</dd></div>
           <div><dt>Estado</dt><dd>${status(appointment.rawState, appointment.rawState === 'CONFIRMADA' ? 'success' : 'warning')}</dd></div>
           <div><dt>Observaciones</dt><dd>${esc(appointment.comment || 'Sin observaciones registradas.')}</dd></div>
         </dl>
@@ -1615,18 +1618,21 @@
       <label for="appointmentType">Tipo de cita</label>
       <select class="select" id="appointmentType" name="appointmentType" required>
         <option value="general">Atención general</option>
-        <option value="camitas">Camitas</option>
+        <option value="no_cooperador">Px no cooperador</option>
+        <option value="camita">Px de camita</option>
+        <option value="ta">Px de TA</option>
+        <option value="sindrome_down">Px Síndrome de Down</option>
       </select>
     </div>
 
     <div class="field">
       <label for="appointmentChair">Silla</label>
       <select class="select" id="appointmentChair" name="chair" required>
-        <option value="A" disabled>Silla A · sólo camitas</option>
-        <option value="B" selected>Silla B · atención general</option>
-        <option value="C">Silla C · atención general</option>
+        <option value="A" selected>Blanco</option>
+        <option value="B">Morado</option>
+        <option value="C">Rosa</option>
       </select>
-      <small class="field-help" id="chairRestrictionHint">Las citas generales sólo pueden usar las sillas B o C.</small>
+      <small class="field-help">Selecciona la silla disponible para esta cita.</small>
     </div>
 
     <div class="field wide">
@@ -1986,29 +1992,13 @@
         const backdrop = document.getElementById('modalBackdrop');
         document.getElementById('modal').innerHTML = modalContent(modalTrigger.dataset.modal, modalTrigger);
         if (modalTrigger.dataset.modal === 'appointment') {
-          const appointmentType = document.getElementById('appointmentType');
           const appointmentChair = document.getElementById('appointmentChair');
-          const chairHint = document.getElementById('chairRestrictionHint');
           const appointmentDate = document.querySelector('#modal input[name="date"]');
           const appointmentTime = document.querySelector('#modal input[name="time"]');
           const requestedChair = modalTrigger.dataset.chair;
 
           if (appointmentDate && modalTrigger.dataset.date) appointmentDate.value = modalTrigger.dataset.date;
           if (appointmentTime && modalTrigger.dataset.time) appointmentTime.value = modalTrigger.dataset.time;
-          if (appointmentType && requestedChair) appointmentType.value = requestedChair === 'A' ? 'camitas' : 'general';
-          if (appointmentChair && requestedChair) appointmentChair.value = requestedChair;
-          const syncChairRules = () => {
-            const isCamitas = appointmentType?.value === 'camitas';
-            Array.from(appointmentChair?.options || []).forEach((option) => {
-              option.disabled = isCamitas ? option.value !== 'A' : option.value === 'A';
-            });
-            if (appointmentChair) appointmentChair.value = isCamitas ? 'A' : (appointmentChair.value === 'A' ? 'B' : appointmentChair.value);
-            if (chairHint) chairHint.textContent = isCamitas ?
-              'Camitas requiere la Silla A; las sillas B y C no están disponibles para este tipo de cita.' :
-              'Las citas generales sólo pueden usar las sillas B o C.';
-          };
-          appointmentType?.addEventListener('change', syncChairRules);
-          syncChairRules();
           if (appointmentChair && requestedChair) appointmentChair.value = requestedChair;
           window.SamanthaAppointmentFlow?.setup({form: document.getElementById('demoForm'), apiBase: clinicApi});
         }
