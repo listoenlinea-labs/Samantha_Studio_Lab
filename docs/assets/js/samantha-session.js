@@ -12,7 +12,7 @@
  const desktop=make('ssl-logout-primary'),mobile=make('ssl-logout-mobile');
  function place(){
   const drawer=document.querySelector('.ssl-mobile-drawer-account');
-  const target=document.querySelector('.dc-header-tools')||document.querySelector('.ssl-standalone-sidebar')||document.querySelector('.ph-topbar')||document.querySelector('.top-actions')||document.body;
+  const target=document.querySelector('.ssl-desktop-account')||document.querySelector('.dc-header-tools')||document.querySelector('.ssl-standalone-sidebar')||document.querySelector('.ph-topbar')||document.querySelector('.top-actions')||document.body;
   if(desktop.parentNode!==target)target.append(desktop);
   desktop.classList.toggle('ssl-session-fallback',target===document.body);
   desktop.classList.toggle('ssl-has-drawer',Boolean(drawer));
@@ -46,7 +46,7 @@
   if(replace&&replace!==button)replace.replaceWith(button);else if(button.parentNode!==target)target.append(button);
  }
  function placeProfile(){
-  const desktop=document.querySelector('.dc-profile'),drawer=document.querySelector('.ssl-mobile-drawer-account'),top=document.querySelector('.app-topbar .top-actions');
+  const desktop=document.querySelector('.ssl-desktop-account,.dc-profile'),drawer=document.querySelector('.ssl-mobile-drawer-account'),top=document.querySelector('.app-topbar .top-actions');
   if(desktop)avatar(desktop,'desktop',desktop.querySelector('.dc-avatar'));
   if(drawer)avatar(drawer,'drawer',drawer.querySelector(':scope > span'));
   if(top)avatar(top,'mobile');
@@ -54,7 +54,7 @@
  }
  async function profileRequest(method,data){
   const response=await fetch('/api/profile/photo',{method,credentials:'same-origin',cache:'no-store',headers:{...(method!=='GET'?{'Content-Type':'application/json','X-SSL-Request':'1'}:{})},...(data?{body:JSON.stringify({photo_data:data})}:{})});
-  if(response.status===401){location.replace('/login.html');throw Error('La sesión terminó.');}
+  if(response.status===401)throw Error('No se pudo verificar el acceso al perfil.');
   if(method==='GET'&&response.status===404)return null;
   if(!response.ok){const result=await response.json().catch(()=>({}));throw Error(result.mensaje||'No se pudo actualizar la foto de perfil.');}
   return method==='GET'?response.blob():null;
@@ -103,6 +103,20 @@
   if(!loaded){profileBusy=true;drawProfile();message('Cargando fotografía…');try{await loadProfile();message('')}catch(err){message(err.message,true)}finally{profileBusy=false;drawProfile()}}
  }
  function start(){place();placeProfile();new MutationObserver(()=>{place();placeProfile()}).observe(document.body,{childList:true,subtree:true});loadProfile().catch(()=>{});}
+ // Respeta cancel, incluidas protecciones durante guardado y confirmaciones.
+ let pressedOutside=null;
+ function outsideDialog(event) {
+  const dialog=event.target;
+  if(!(dialog instanceof HTMLDialogElement)||!dialog.open)return null;
+  const rect=dialog.getBoundingClientRect();
+  return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom?dialog:null;
+ }
+ document.addEventListener('pointerdown',event=>{pressedOutside=outsideDialog(event);});
+ document.addEventListener('click',event=>{
+  const dialog=outsideDialog(event);
+  if(dialog&&dialog===pressedOutside&&dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+  pressedOutside=null;
+ });
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
  window.addEventListener('pageshow',async event=>{if(!event.persisted)return;try{const res=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(res.status===401)location.replace('/login.html')}catch(_){}});
 })();

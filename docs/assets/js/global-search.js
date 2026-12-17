@@ -8,7 +8,7 @@ const validDate=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;const d=n
 let modulePromise,panel,opening=false;
 async function lookup(q,signal){const api=window.APP_CONFIG?.API_URL||location.origin+'/api';const response=await fetch(api+'/busqueda?q='+encodeURIComponent(String(q).slice(0,80)),{signal,credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error('Búsqueda no disponible');return response.json();}
 function notify(message){const p=document.createElement('p');p.setAttribute('role','status');p.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:#fff;color:#65477d;border:1px solid #dac9e8;padding:14px;border-radius:12px;max-width:90vw;box-shadow:0 4px 20px #30223b25';p.textContent=message;document.body.append(p);setTimeout(()=>p.remove(),4000);}
-function go(a){
+async function go(a){
  if(!allowed(a.view))return notify('Esta sección no está disponible en tu vista.');
  const entry=entries.find(e=>e[0]===a.view),url=new URL(entry[2],location.href);
  if(a.kind==='patient'){
@@ -23,6 +23,7 @@ function go(a){
  }else if(a.kind==='new-patient'){if(a.view!=='pacientes')return;url.searchParams.set('asistente','nuevo-paciente');}
  else if(a.kind==='treatment'){if(a.view!=='tratamientos')return;url.searchParams.set('buscar',String(a.name).slice(0,120));}
  else if(a.kind!=='view')return;
+ if (window.SSLNavigate && await window.SSLNavigate(url.href)) { panel?.close(false); return; }
  location.assign(url.href);
 }
 function init(){const launch=document.getElementById('globalSearchToggle');if(!launch||launch.dataset.assistantBound)return;launch.dataset.assistantBound='true';document.getElementById('globalSearchBackdrop')?.remove();
