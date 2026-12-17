@@ -29,6 +29,58 @@
    target.textContent='No fue posible consultar pacientes: '+e.message;
   }
  }
+ function colorAppointmentTypes(select){
+  if(!select||select.options.length<2)return;
+  const picker=document.createElement('div');
+  picker.className='ssl-type-picker';
+  const trigger=document.createElement('button');
+  trigger.type='button';trigger.className='ssl-type-trigger';trigger.id='appointmentTypeTrigger';
+  trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','appointmentTypeChoices');
+  const label=select.labels[0];
+  const row=(button,option)=>{
+   const dot=document.createElement('span');dot.className='ssl-type-dot';dot.setAttribute('aria-hidden','true');
+   const caption=document.createElement('span');caption.textContent=option.label;
+   button.replaceChildren(dot,caption);
+   button.dataset.appointmentCategory=option.value;
+  };
+  const menu=document.createElement('div');menu.id='appointmentTypeChoices';menu.className='ssl-type-menu';
+  menu.setAttribute('role','group');menu.setAttribute('aria-label','Tipos de cita');menu.hidden=true;
+  const close=(focus=false)=>{menu.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus();};
+  const choices=Array.from(select.options,option=>{
+   const button=document.createElement('button');button.type='button';button.className='ssl-type-choice';
+   row(button,option);
+   button.addEventListener('click',()=>{
+    select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));close(true);
+   });
+   menu.append(button);return button;
+  });
+  const update=()=>{
+   const option=select.selectedOptions[0];if(!option)return;
+   row(trigger,option);
+   trigger.setAttribute('aria-label','Tipo de cita: '+option.label);
+   choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.appointmentCategory===option.value)));
+  };
+  const open=()=>{
+   menu.hidden=false;trigger.setAttribute('aria-expanded','true');
+   (choices[select.selectedIndex]||choices[0]).focus();
+  };
+  trigger.addEventListener('click',()=>menu.hidden?open():close());
+  picker.addEventListener('focusout',event=>{if(event.relatedTarget&&!picker.contains(event.relatedTarget))close();});
+  select.form.addEventListener('click',event=>{if(!picker.contains(event.target))close();});
+  picker.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&!menu.hidden){event.preventDefault();event.stopPropagation();close(true);return;}
+   if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+   event.preventDefault();
+   if(menu.hidden){open();return;}
+   const i=choices.indexOf(document.activeElement);
+   const j=event.key==='Home'?0:event.key==='End'?choices.length-1:(i+(event.key==='ArrowDown'?1:-1)+choices.length)%choices.length;
+   choices[j].focus();
+  });
+  select.addEventListener('change',update);
+  picker.append(trigger,menu);select.after(picker);select.hidden=true;
+  if(label)label.htmlFor=trigger.id;
+  update();
+ }
  function setup({form,apiBase}){
   if(!form||form.dataset.appointmentBound)return;
   form.dataset.appointmentBound='1';form.dataset.flow='appointment';form.dataset.apiBase=apiBase;
@@ -88,6 +140,7 @@
   const setType=()=>{type.dataset.appointmentCategory=type.value;};
   type.addEventListener('change',setType);
   setType();
+  colorAppointmentTypes(type);
   const doctor=find(form,'appointmentDoctor');
   if(doctor){
    fetch(apiBase+'/clinica/doctores',{credentials:'same-origin'})
