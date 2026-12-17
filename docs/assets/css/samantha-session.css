@@ -156,3 +156,110 @@ body.samantha-app-page .app-main>.content .button:focus-visible{outline:2px soli
    width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important
  }
 }
+
+/* Densidad de Yerena, identidad de Samantha. El pie no compite con la navegación. */
+.ssl-desktop-account{display:none}
+body.samantha-app-page #appSidebar.app-nav .ssl-nav-section{
+ color:#7b648d!important;margin:16px 10px 6px!important;padding:0!important;letter-spacing:.145em!important
+}
+body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-chevron{
+ width:18px!important;height:18px!important;border:0!important;border-radius:6px!important;background:transparent!important;
+ margin-left:auto!important;margin-right:0!important;box-shadow:none!important
+}
+body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-chevron svg{
+ width:10px!important;height:6px!important;stroke-width:1.6!important
+}
+body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-trigger{border:0!important;box-shadow:none!important}
+body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-menu{margin-block:3px 6px!important}
+body.samantha-app-page #appSidebar.app-nav .nav-group-menu a::after{display:none!important}
+body.samantha-app-page .samantha-sidebar-layout .ssl-header-icon{display:block;width:17px;height:17px}
+body.samantha-app-page #modalBackdrop .modal-head [data-close-modal],
+body.samantha-app-page [data-rx-close-pdf],body.samantha-app-page [data-rx-close],
+#ssl-profile-close{
+ display:grid!important;place-items:center!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+ flex:none!important;padding:0!important;line-height:1!important;border:1px solid #decee8!important;
+ border-radius:10px!important;background:#f5edf9!important;color:#684b82!important;
+ font:500 22px/1 system-ui,sans-serif!important;box-shadow:none!important
+}
+body.samantha-app-page #modalBackdrop .modal-head [data-close-modal]:hover,#ssl-profile-close:hover{background:#eadcf3!important}
+body.samantha-app-page .app-main[aria-busy=true]{cursor:progress}
+@media(min-width:761px){
+ body.samantha-app-page{--ssl-sidebar-width:244px}
+ body.samantha-app-page .samantha-sidebar-layout>.dc-header{
+  width:var(--ssl-sidebar-width)!important;padding:0 12px!important;box-sizing:border-box!important;
+  background:linear-gradient(164deg,#f8f1fa,#fcfafc 75%)!important;overflow:hidden!important
+ }
+ body.samantha-app-page .samantha-sidebar-layout>.app-main{margin-left:var(--ssl-sidebar-width)!important}
+ body.samantha-app-page.sidebar-is-collapsed .samantha-sidebar-layout>.app-main{margin-left:0!important}
+ body.samantha-app-page .sidebar-collapse-toggle{top:17px!important;left:calc(var(--ssl-sidebar-width) - 1px)!important;width:36px!important;height:46px!important}
+ body.samantha-app-page.sidebar-is-collapsed .sidebar-collapse-toggle{left:0!important}
+ body.samantha-app-page .dc-header>.brand{margin:0 8px 12px!important;width:auto!important;min-height:100px;padding:9px 0!important;gap:8px!important}
+ body.samantha-app-page .dc-header>.brand img{width:37px!important;height:37px!important}
+ body.samantha-app-page .dc-header>.brand strong{font:500 clamp(14px,1.3vw,17px)/1.2 Georgia,serif!important}
+ body.samantha-app-page .dc-header>.brand span{margin-top:5px;font:700 8px/1.1 system-ui,sans-serif!important;letter-spacing:.15em!important}
+ body.samantha-app-page .dc-header>#appSidebar.app-nav{
+  flex:1 1 auto!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;
+  gap:2px!important;padding:0 0 9px!important;scrollbar-width:thin!important
+ }
+ body.samantha-app-page #appSidebar.app-nav>a,body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-trigger{
+  min-height:44px!important;padding:7px 13px!important;gap:11px!important;font-size:12px!important;font-weight:650!important
+ }
+ body.samantha-app-page #appSidebar.app-nav .ssl-nav-icon{width:17px;height:17px}
+ body.samantha-app-page #appSidebar.app-nav .nav-group-menu a{font-weight:600!important;min-height:35px!important;padding:7px 9px!important}
+ body.samantha-app-page .dc-header>.ssl-desktop-account{
+  order:10;display:flex;align-items:center;gap:9px;min-height:67px;flex:none;min-width:0;
+  margin:0 -12px;padding:9px 12px;background:#faf6fc;border-top:1px solid #e6dbea;
+  box-sizing:border-box
+ }
+ body.samantha-app-page .ssl-desktop-account-copy{display:grid;min-width:0;gap:2px;flex:1}
+ body.samantha-app-page .ssl-desktop-account-copy strong,body.samantha-app-page .ssl-desktop-account-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body.samantha-app-page .ssl-desktop-account-copy strong{font:650 12px/1.25 system-ui,sans-serif;color:#5e4674}
+ body.samantha-app-page .ssl-desktop-account-copy small{font:500 10px/1.25 system-ui,sans-serif;color:#7d6990}
+ body.samantha-app-page .ssl-desktop-account .ssl-profile-avatar,body.samantha-app-page .ssl-desktop-account .dc-avatar{
+  width:34px;height:34px
+ }
+ body.samantha-app-page .ssl-desktop-account>.ssl-logout-primary{
+  display:grid!important;place-items:center;width:38px!important;height:38px!important;min-height:38px!important;
+  margin:0!important;padding:0!important;background:#f4ecf8;border:1px solid #e0cfe9;border-radius:11px
+ }
+ body.samantha-app-page .ssl-desktop-account>.ssl-logout-primary>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ body.samantha-app-page .ssl-desktop-account>.ssl-logout-primary svg{width:17px;height:17px}
+ body.samantha-app-page .ssl-desktop-account>.ssl-logout-primary:hover{background:#eadcf3}
+ body.samantha-app-page .app-main>.app-topbar{min-height:73px!important;padding:10px 23px 10px 48px!important}
+ body.samantha-app-page .app-topbar .top-actions{gap:10px!important}
+ body.samantha-app-page .app-topbar .dc-header-tools{display:flex!important;align-items:center;gap:7px!important;margin:0!important;padding:0!important}
+ body.samantha-app-page .app-topbar .dc-header-tools button{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+  min-width:38px;width:auto!important;height:38px!important;min-height:38px!important;
+  margin:0!important;padding:0 9px!important;border:1px solid #e2d3ea!important;border-radius:10px!important;
+  color:#654b7d!important;background:#f7f0fa!important;box-shadow:none!important
+ }
+ body.samantha-app-page .app-topbar .dc-header-tools button:hover{background:#ede0f4!important}
+ body.samantha-app-page .app-topbar .dc-search span{font:650 11px/1 system-ui,sans-serif}
+}
+@media(min-width:761px) and (max-width:1030px){
+ body.samantha-app-page{--ssl-sidebar-width:210px}
+ body.samantha-app-page .app-topbar .dc-live,body.samantha-app-page .app-topbar .dc-search span{display:none!important}
+}
+@media(max-width:760px){
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand{padding:12px 15px!important;min-height:72px!important}
+ body.samantha-app-page #appSidebar.app-nav .ssl-mobile-drawer-brand::after{left:12px;right:12px}
+ body.samantha-app-page #appSidebar.app-nav>.nav-group .nav-group-trigger,
+ body.samantha-app-page #appSidebar.app-nav>a{padding:7px 12px!important;gap:9px!important}
+}
+
+/* A single aligned close affordance across modals; not applied to text actions. */
+#globalSearchClose,.ph-modal-card header button[data-close-modal],.ph-finding-dialog header [data-close-finding],
+.ssl-rx-modal .ssl-rx-close, .ssl-rx-confirm-close,#sf-close{
+ display:inline-grid!important;place-items:center!important;box-sizing:border-box;
+ inline-size:42px!important;block-size:42px!important;min-inline-size:42px;min-block-size:42px;
+ padding:0!important;line-height:1!important;flex:0 0 auto;
+ border:1px solid #ddcfea!important;border-radius:12px!important;
+ background:#f5edf9!important;color:#644b7b!important;
+}
+#globalSearchClose:hover,.ph-modal-card header button[data-close-modal]:hover,.ph-finding-dialog header [data-close-finding]:hover,
+.ssl-rx-modal .ssl-rx-close:hover,.ssl-rx-confirm-close:hover,#sf-close:hover{background:#ecdef3!important}
+@media (pointer:coarse) {
+ #globalSearchClose,.ph-modal-card header button[data-close-modal],.ph-finding-dialog header [data-close-finding],
+ .ssl-rx-modal .ssl-rx-close,.ssl-rx-confirm-close,#sf-close{inline-size:44px!important;block-size:44px!important}
+}

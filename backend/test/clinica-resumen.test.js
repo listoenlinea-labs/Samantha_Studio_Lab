@@ -123,7 +123,8 @@ test('crear cita acepta las clasificaciones solicitadas con cualquier silla', as
             ['no_cooperador', 'A', 'Px no cooperador'],
             ['camita', 'B', 'Px de camita'],
             ['ta', 'C', 'Px de TA'],
-            ['sindrome_down', 'A', 'Px Síndrome de Down']
+            ['sindrome_down', 'A', 'Px Síndrome de Down'],
+            ['cooperador', 'B', 'Paciente cooperador']
         ];
         for (const [tipoCita, silla] of types) {
             const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -131,9 +132,9 @@ test('crear cita acepta las clasificaciones solicitadas con cualquier silla', as
                     doctor: 'Dra. Samantha', tratamiento: 'Consulta', tipoCita, silla }) });
             assert.equal(response.status, 201);
         }
-        assert.deepEqual(inserts.map(params => params.at(-1)), ['A', 'B', 'C', 'A']);
+        assert.deepEqual(inserts.map(params => params.at(-1)), ['A', 'B', 'C', 'A', 'B']);
         for (let index = 0; index < types.length; index += 1) assert.match(inserts[index][5], new RegExp(types[index][2]));
-        assert.deepEqual(inserts.map(params => params[5].match(/Silla: (.+)/)[1]), ['Blanco', 'Morado', 'Rosa', 'Blanco']);
+        assert.deepEqual(inserts.map(params => params[5].match(/Unidad: (.+)/)[1]), ['Unidad 1', 'Unidad 2', 'Unidad 3', 'Unidad 1', 'Unidad 2']);
         const invalid = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idPaciente: 7, fecha: '2026-12-18', hora: '11:00', duracionMinutos: 30,
                 doctor: 'Dra. Samantha', tratamiento: 'Consulta', tipoCita: 'inventado', silla: 'A' }) });
@@ -141,5 +142,62 @@ test('crear cita acepta las clasificaciones solicitadas con cualquier silla', as
     } finally {
         pool.getConnection = previousConnection;
         await new Promise((resolve) => server.close(resolve));
+    }
+});
+
+test('alta rápida incluye expediente y cita en una sola transacción y no crea huérfanos', async () => {
+    const previousConnection = pool.getConnection;
+    let conflict = true;
+    let writeError = false;
+    let steps = [];
+    pool.getConnection = async () => ({
+        beginTransaction: async () => { steps.push('begin'); },
+        commit: async () => { steps.push('commit'); },
+        rollback: async () => { steps.push('rollback'); },
+        release: () => { steps.push('release'); },
+        query: async (sql, params) => {
+            if (sql.includes('SELECT id_cita')) return [conflict ? [{id_cita:7}] : []];
+            if (sql.startsWith('INSERT INTO pacientes')) { steps.push('paciente'); return [{insertId:21}]; }
+            if (sql.startsWith('INSERT INTO expedientes_paciente')) {
+                assert.match(params[1], /^EXP-\d{4}-000021$/); steps.push('expediente'); return [{}];
+            }
+            if (sql.startsWith('INSERT INTO citas')) {
+                assert.equal(params[0],21);
+                steps.push('cita');
+                if(writeError)throw Error('Simulated storage failure');
+                return [{insertId:30}];
+            }
+            return [{}];
+        }
+    });
+    const app = express();
+    app.use(express.json());
+    app.use('/api/clinica',routes);
+    app.use((_error,_req,res,_next)=>res.status(500).json({ok:false}));
+    const server=app.listen(0);
+    const save=()=>fetch('http://127.0.0.1:'+server.address().port+'/api/clinica/citas',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+            nuevoPaciente:{nombres:'Paciente ficticio',apellidoPaterno:'Prueba',correo:'test@example.invalid'},
+            fecha:'2026-12-18',hora:'10:00',duracionMinutos:30,doctor:'Dra. Ficticia',
+            tratamiento:'Consulta de prueba',tipoCita:'cooperador',silla:'A'
+        })
+    });
+    try {
+        assert.equal((await save()).status,409);
+        assert.deepEqual(steps,['begin','rollback','release']);
+        conflict=false;
+        writeError=true;
+        steps=[];
+        assert.equal((await save()).status,500);
+        assert.deepEqual(steps,['begin','paciente','expediente','cita','rollback','release']);
+        writeError=false;
+        steps=[];
+        const result=await save();
+        assert.equal(result.status,201);
+        assert.equal((await result.json()).idPaciente,21);
+        assert.deepEqual(steps,['begin','paciente','expediente','cita','commit','release']);
+    } finally {
+        pool.getConnection=previousConnection;
+        await new Promise(resolve=>server.close(resolve));
     }
 });

@@ -21,3 +21,34 @@
  #modal:has(#demoForm[data-flow="appointment"]){max-width:calc(100vw - 24px)}
  .ssl-appointment-matches{max-height:190px}
 }
+
+/* Compacto como Yerena; conserva el lila de Samantha. */
+.ssl-patient-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ssl-patient-heading .ssl-appointment-new{display:inline-flex;min-height:36px;padding:6px 11px;white-space:nowrap;font-size:12px}
+.ssl-appointment-matches:empty{display:none}
+.ssl-appointment-new-fields{grid-template-columns: minmax(84px,auto) minmax(0,1fr)}
+.ssl-agenda-week-slot{z-index:1;margin:0;padding:0;border:0;border-inline-end:1px solid #eee7f3;border-block-end:1px solid #eee7f3;background:transparent;cursor:pointer}
+.ssl-agenda-week-slot:hover,.ssl-agenda-week-slot:focus-visible{background:#f1e7fa;outline:2px solid #9574b2;outline-offset:-2px}
+.ssl-calendar-date,.ssl-agenda-day-date{background:#f5edf9;color:#644a7f;border:1px solid #e8dcf1;border-radius:8px;cursor:pointer}
+.ssl-calendar-date{padding:2px 6px}
+.ssl-agenda-day-date{padding:5px 10px;font:inherit;text-align:left}
+.ssl-week-date{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 5px}
+.ssl-week-date:hover,.ssl-week-date:focus-visible{background:#f0e5f7}
+.dc-month-day[data-modal]{cursor:pointer}
+.dc-month-day[data-modal]:hover{background:#faf7fc}
+.alert-red,[data-appointment-category="no_cooperador"]{--ssl-category:#a41c39}
+.alert-orange,[data-appointment-category="camita"]{--ssl-category:#9a4020}
+.alert-amber,[data-appointment-category="ta"]{--ssl-category:#855900}
+.alert-plum,[data-appointment-category="sindrome_down"]{--ssl-category:#77447d}
+.cooperative-green,[data-appointment-category="cooperador"]{--ssl-category:#146a4b}
+.dc-event:is(.alert-red,.alert-orange,.alert-amber,.alert-plum,.cooperative-green),
+.dc-month-chip:is(.alert-red,.alert-orange,.alert-amber,.alert-plum,.cooperative-green),
+.appointment .ssl-appointment-category,
+#appointmentType[data-appointment-category]:not([data-appointment-category="general"]){
+  background:var(--ssl-category)!important;color:white!important;border-color:transparent!important
+}
+.dc-event:is(.alert-red,.alert-orange,.alert-amber,.alert-plum,.cooperative-green) :is(b,strong,span),
+.dc-month-chip:is(.alert-red,.alert-orange,.alert-amber,.alert-plum,.cooperative-green) span{color:white!important}
+.appointment .ssl-appointment-category{align-self:flex-start;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:650}
+#appointmentType option{background:white;color:#332b3a}
+@media(max-width:420px){.ssl-appointment-new-fields{grid-template-columns:1fr}}

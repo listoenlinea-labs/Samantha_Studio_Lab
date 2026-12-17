@@ -3,7 +3,11 @@
 
   if (location.hostname.endsWith('.github.io')) return;
   const seed = window.SSL_SEED || {};
-  const page = document.body.dataset.page || 'dashboard';
+  let page = document.body.dataset.page || 'dashboard';
+  let viewBindings, disposeReminders, disposeRecipes;
+  const directReminders = document.getElementById('sslRemindersView');
+  const directRemindersHtml = directReminders?.outerHTML;
+  if (page === 'recordatorios') directReminders?.remove();
   const money = new Intl.NumberFormat('es-MX', {
     style: 'currency',
     currency: 'MXN',
@@ -140,27 +144,34 @@
   let demoAppointments = [];
   let agendaRecords = [];
 
-  const chairNames = Object.freeze({ A: 'Blanco', B: 'Morado', C: 'Rosa' });
+  const chairNames = Object.freeze({ A: 'Unidad 1', B: 'Unidad 2', C: 'Unidad 3' });
+  const appointmentCategories = Object.freeze({
+    'Px no cooperador': 'alert-red',
+    'Px de camita': 'alert-orange',
+    'Px de TA': 'alert-amber',
+    'Px Síndrome de Down': 'alert-plum',
+    'Paciente cooperador': 'cooperative-green'
+  });
   const chairName = (id) => chairNames[id] || id;
 
   const dentalChairs = [{
     id: 'A',
-    name: 'Blanco',
-    specialty: 'Silla blanca',
+    name: 'Unidad 1',
+    specialty: 'Consultorio 1',
     rule: 'Disponible para cualquier tipo de cita',
     nextAvailable: '09:45',
     tone: 'blanca'
   }, {
     id: 'B',
-    name: 'Morado',
-    specialty: 'Silla morada',
+    name: 'Unidad 2',
+    specialty: 'Consultorio 2',
     rule: 'Disponible para cualquier tipo de cita',
     nextAvailable: '11:30',
     tone: 'morada'
   }, {
     id: 'C',
-    name: 'Rosa',
-    specialty: 'Silla rosa',
+    name: 'Unidad 3',
+    specialty: 'Consultorio 3',
     rule: 'Disponible para cualquier tipo de cita',
     nextAvailable: '09:00',
     tone: 'rosa'
@@ -244,6 +255,7 @@
     const role = currentRole();
     const meta = pageMeta[page] || pageMeta.dashboard;
     const allowed = nav.find((item) => item.id === page)?.permissions?.includes(role) ?? true;
+    const searchToggle = document.getElementById('globalSearchToggle');
     document.getElementById('app').innerHTML = `
       <div class="app-shell samantha-sidebar-layout">
         <button type="button" class="sidebar-collapse-toggle" id="sidebarCollapseToggle" aria-controls="appSidebar" aria-label="Ocultar barra lateral" aria-expanded="true" title="Ocultar o mostrar barra lateral"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7" /></svg></button>
@@ -253,12 +265,12 @@
           <nav class="app-nav" id="appSidebar" aria-label="Navegación principal">
             <div class="ssl-mobile-drawer-brand"><img src="assets/img/logo-ssl.svg" alt=""><div><strong>samantha's studio lab</strong><small>ODONTOPEDIATRÍA</small></div><button type="button" id="mobileNavClose" aria-label="Cerrar navegación">×</button></div>
             ${navigation(role)}
-            <div class="ssl-mobile-drawer-bottom"><div class="ssl-mobile-drawer-account"><span>SS</span><div><strong>Samantha Studio</strong><small>${esc(role)}</small></div></div></div>
+            <div class="ssl-mobile-drawer-bottom"><div class="ssl-mobile-drawer-account"><span>SS</span><div><strong>Samantha Studio</strong><small>${role === 'Administrador' ? 'Administración' : esc(role)}</small></div></div></div>
           </nav>
+          <div class="ssl-desktop-account"><span class="dc-avatar">SS</span><div class="ssl-desktop-account-copy"><strong>Samantha Studio</strong><small>${role === 'Administrador' ? 'Administración' : esc(role)}</small></div></div>
           <div class="dc-header-tools">
             <button class="dc-search" id="globalSearchToggle" type="button" aria-label="Buscar en la aplicación" aria-haspopup="dialog" aria-expanded="false" aria-controls="globalSearchPanel"><svg class="ssl-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg> <span>Buscar</span></button>
             <button class="dc-notification" data-toast="No tienes alertas críticas nuevas." aria-label="Notificaciones" type="button"><svg class="ssl-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button>
-            <div class="dc-profile"><span class="dc-avatar">SS</span><span class="dc-profile-copy"><strong>Samantha Studio</strong><small>${role}</small></span></div>
           </div>
         </header>
         <div class="sidebar-scrim" id="sidebarScrim"></div>
@@ -273,6 +285,10 @@
       <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true"><div class="modal" id="modal"></div></div>
       <div class="global-search-backdrop" id="globalSearchBackdrop" hidden><section class="global-search-panel" id="globalSearchPanel" role="dialog" aria-label="Buscar en la aplicación"><div class="global-search-head"><label for="globalSearchInput">Buscar en el consultorio</label><button type="button" id="globalSearchClose" aria-label="Cerrar búsqueda">×</button></div><input id="globalSearchInput" type="search" autocomplete="off" placeholder="Paciente, cita, tratamiento o sección"><div id="globalSearchResults" class="global-search-results" role="status" aria-live="polite"></div></section></div>
       <div class="toast" id="toast" role="status"></div>`;
+    if (searchToggle) {
+      document.getElementById('globalSearchToggle').replaceWith(searchToggle);
+      document.getElementById('globalSearchBackdrop')?.remove();
+    }
   }
 
   function accessDenied(role) {
@@ -284,7 +300,7 @@
   }
 
   function appointmentRows(items = demoAppointments, clinical = false) {
-    return `<div class="agenda-day">${items.map((a) => `<article class="appointment ${a.kind}"><div class="appointment-time"><strong>${esc(a.time)}</strong><span>${a.minutes} min</span></div><div class="appointment-copy"><strong>${esc(a.patient)}</strong><span>${esc(a.treatment)} · ${esc(a.doctor)}</span>${a.chair ? `<span class="appointment-chair chair-${a.chair.toLowerCase()}">Silla ${esc(chairName(a.chair))}</span>` : ''}${a.note ? `<span class="negative">● ${esc(a.note)}</span>` : ''}</div><div class="appointment-actions">${status(a.state, a.state === 'Confirmada' ? 'success' : 'warning')}${a.idCita ? `<button class="button soft" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(a.idCita)}">Ver cita</button>` : a.idPaciente ? `<a class="button soft" href="historial-paciente.html?id=${Number(a.idPaciente)}">Ver expediente</a>` : clinical ? button('Registrar', 'soft', `data-modal="procedure" data-patient="${esc(a.patient)}"`) : button('WhatsApp', 'soft', 'data-toast="Recordatorio preparado; requiere conectar WhatsApp Business API."')}</div></article>`).join('')}</div>`;
+    return `<div class="agenda-day">${items.map((a) => `<article class="appointment ${a.kind} ${a.category ? a.tone : ''}"><div class="appointment-time"><strong>${esc(a.time)}</strong><span>${a.minutes} min</span></div><div class="appointment-copy"><strong>${esc(a.patient)}</strong><span>${esc(a.treatment)} · ${esc(a.doctor)}</span>${a.chair ? `<span class="appointment-chair chair-${a.chair.toLowerCase()}">${esc(chairName(a.chair))}</span>` : ''}${a.category ? `<span class="ssl-appointment-category">${esc(a.category)}</span>` : ''}${a.note ? `<span class="negative">● ${esc(a.note)}</span>` : ''}</div><div class="appointment-actions">${status(a.state, a.state === 'Confirmada' ? 'success' : 'warning')}${a.idCita ? `<button class="button soft" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(a.idCita)}">Ver cita</button>` : a.idPaciente ? `<a class="button soft" href="historial-paciente.html?id=${Number(a.idPaciente)}">Ver expediente</a>` : clinical ? button('Registrar', 'soft', `data-modal="procedure" data-patient="${esc(a.patient)}"`) : button('WhatsApp', 'soft', 'data-toast="Recordatorio preparado; requiere conectar WhatsApp Business API."')}</div></article>`).join('')}</div>`;
   }
 
   function chairAvailabilityBoard(items=[],error='') {
@@ -301,8 +317,8 @@
       <div id="chairAvailabilityBoard"></div>
       <section class="dc-chair-schedule card">
         <div class="dc-chair-schedule-head">
-          <div><p class="eyebrow">RESERVAS DEL CONSULTORIO</p><h2>Agenda por silla</h2><p>Selecciona una silla y después usa Día, Semana o Mes para revisar únicamente sus citas.</p></div>
-          <div class="dc-chair-tabs" role="tablist" aria-label="Seleccionar silla">
+          <div><p class="eyebrow">RESERVAS DEL CONSULTORIO</p><h2>Agenda por unidad</h2><p>Selecciona una unidad y después usa Día, Semana o Mes para revisar únicamente sus citas.</p></div>
+          <div class="dc-chair-tabs" role="tablist" aria-label="Seleccionar unidad">
             ${dentalChairs.map((chair, index) => `<button class="dc-chair-tab${index === 0 ? ' active' : ''}" type="button" role="tab" data-chair-select="${chair.id}" aria-selected="${index === 0}"><strong>${chair.name}</strong><span>${chair.specialty}</span></button>`).join('')}
           </div>
         </div>
@@ -350,7 +366,9 @@
   function mapAgendaAppointment(item) {
     const { date: appointmentDate, time } = mexicoDateTime(item.inicio);
     const minutes = item.fin ? Math.max(15, Math.round((new Date(item.fin) - new Date(item.inicio)) / 60000)) : 30;
-    return { idCita: item.idCita, date: appointmentDate, time,
+    const rawCategory = String(item.comentario || '').match(/^Tipo de cita: ([^\r\n]+)(?:\r?\n|$)/)?.[1];
+    const category = Object.hasOwn(appointmentCategories, rawCategory) ? rawCategory : '';
+    return { category, idCita: item.idCita, date: appointmentDate, time,
       endTime: item.fin ? mexicoDateTime(item.fin).time : null,
       endDate: item.fin ? mexicoDateTime(item.fin).date : null,
       minutes, patient: item.paciente, comment: item.comentario,
@@ -358,7 +376,7 @@
       state: item.estado === 'CONFIRMADA' ? 'Confirmada' : 'Por confirmar',
       rawState: item.estado, esFicticio: Boolean(item.esFicticio),
       kind: item.estado === 'CONFIRMADA' ? 'normal' : 'pending',
-      tone: item.estado === 'CONFIRMADA' ? 'sage' : 'gold', chair: ['A','B','C'].includes(item.silla)?item.silla:null };
+      tone: appointmentCategories[category] || (item.estado === 'CONFIRMADA' ? 'sage' : 'gold'), chair: ['A','B','C'].includes(item.silla)?item.silla:null };
   }
 
   let agendaLoadSequence=0;
@@ -369,7 +387,7 @@
     const key = (value) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
     const from = key(new Date(year, month, -7));
     const to = key(new Date(year, month + 1, 14));
-    const response = await fetch(`${clinicApi}/clinica/citas?desde=${from}&hasta=${to}`);
+    const response = await fetch(`${clinicApi}/clinica/citas?desde=${from}&hasta=${to}`, { signal: viewBindings?.signal });
     if (!response.ok) throw new Error('No fue posible consultar las citas de este periodo.');
     const data = await response.json();
     if (!Array.isArray(data.items)) throw new Error('La respuesta de citas no tiene el formato esperado.');
@@ -522,8 +540,8 @@
               class="dc-agenda-icon"
               id="agendaChairMode"
               type="button"
-              aria-label="Mostrar agenda por sillas"
-              title="Mostrar agenda por sillas">
+              aria-label="Mostrar agenda por unidades"
+              title="Mostrar agenda por unidades">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 4.5h14v5H5zM4 13h4v6.5H4zM10 13h4v6.5h-4zM16 13h4v6.5h-4z"></path>
               </svg>
@@ -603,7 +621,7 @@
 </div></div><div class="dc-calendar-body">
         ${['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'].map((time) => `<div class="dc-hour"><span>${time}</span></div>`).join('')}
       </div></article><aside class="dc-agenda-rail"><article class="card"><div class="card-head"><div><h2>Agenda real</h2><p>Citas almacenadas en MySQL</p></div></div><div id="agendaWeekSummary" class="dc-legend"></div></article></aside></section></section>
-      <section class="dc-agenda-view dc-day-view" data-agenda-view="day" hidden><article class="card"><div class="card-head"><div><h2 id="agendaDayTitle">Agenda diaria</h2><p>Citas ordenadas por hora.</p></div></div>${appointmentRows(demoAppointments)}</article><aside class="dc-day-summary"><article class="card"><h2>Resumen del día</h2><div id="agendaDaySummary" class="dc-legend"></div></article></aside></section>
+      <section class="dc-agenda-view dc-day-view" data-agenda-view="day" hidden><article class="card"><div class="card-head"><div><h2 id="agendaDayTitle">${canCreateAppointment ? '<button class="ssl-agenda-day-date" id="agendaDayDateAction" type="button" data-modal="appointment">Agenda diaria</button>' : 'Agenda diaria'}</h2><p>Citas ordenadas por hora.</p></div></div>${appointmentRows(demoAppointments)}</article><aside class="dc-day-summary"><article class="card"><h2>Resumen del día</h2><div id="agendaDaySummary" class="dc-legend"></div></article></aside></section>
       <section class="dc-agenda-view dc-month-view card" data-agenda-view="month" hidden><div class="dc-month-context"><strong id="agendaMonthHeading">Septiembre 2026</strong><span>Usa ‹ y › para consultar y agendar meses futuros.</span></div><div class="dc-month-head">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day) => `<span>${day}</span>`).join('')}</div><div class="dc-month-grid" id="agendaMonthGrid"></div></section>
       </div>
       ${chairModeView()}
@@ -1344,7 +1362,11 @@
 
   function renderRecipes() {
     shell('<section class="ssl-recipes-page"><div id="sslRxWorkspace"></div></section>');
-    window.SamanthaPrescriptions.standalone(document.getElementById('sslRxWorkspace'),clinicApi);
+    const host = document.getElementById('sslRxWorkspace');
+    if (host && window.SamanthaPrescriptions) window.SamanthaPrescriptions.standalone(host,clinicApi).then(dispose => {
+      if (host.isConnected) disposeRecipes = dispose;
+      else dispose?.();
+    });
   }
 
   const renderers = {
@@ -1376,8 +1398,8 @@
             <div class="field wide"><label for="editAppointmentReason">Motivo</label><input class="input" id="editAppointmentReason" name="motivo" maxlength="255" value="${esc(appointment.treatment)}" required></div>
             <div class="field"><label for="editAppointmentDoctor">Profesional</label><input class="input" id="editAppointmentDoctor" name="doctor" maxlength="160" value="${esc(appointment.doctor === 'Por asignar' ? '' : appointment.doctor)}"></div>
             <div class="field"><label for="editAppointmentStatus">Estado</label><select class="select" id="editAppointmentStatus" name="estado">${[['PROGRAMADA', 'Programada'], ['POR_CONFIRMAR', 'Por confirmar'], ['CONFIRMADA', 'Confirmada'], ['EN_SALA', 'En sala'], ['FINALIZADA', 'Finalizada'], ['NO_ASISTIO', 'No asistió']].map(([value, label]) => `<option value="${value}" ${appointment.rawState === value ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
-            <div class="field"><label for="editAppointmentChair">Silla asignada</label><select class="select" id="editAppointmentChair" name="silla" required><option value="" disabled ${!appointment.chair?'selected':''}>Seleccionar silla</option>${['A','B','C'].map(c=>`<option value="${c}" ${appointment.chair===c?'selected':''}>${chairName(c)}</option>`).join('')}</select></div>
-            <div class="field wide"><label for="editAppointmentNote">Observaciones</label><textarea class="textarea" id="editAppointmentNote" name="comentario" maxlength="4000">${esc(appointment.comment || '')}</textarea></div>
+            <div class="field"><label for="editAppointmentChair">Unidad asignada</label><select class="select" id="editAppointmentChair" name="silla" required><option value="" disabled ${!appointment.chair?'selected':''}>Seleccionar unidad</option>${['A','B','C'].map(c=>`<option value="${c}" ${appointment.chair===c?'selected':''}>${chairName(c)}</option>`).join('')}</select></div>
+            <div class="field wide"><label for="editAppointmentNote">Observaciones</label><textarea class="textarea" id="editAppointmentNote" name="comentario" maxlength="4000">${esc(String(appointment.comment || '').replace(/^Tipo de cita: [^\r\n]+(?:\r?\n|$)/,''))}</textarea></div>
           </div>
           <p id="appointmentActionError" class="negative" role="alert" hidden></p>
           <div class="agenda-appointment-footer"><button class="button secondary" type="button" data-modal="appointmentDetails" data-appointment-id="${Number(appointment.idCita)}">Volver</button><button class="button primary" type="submit">Guardar cambios</button></div>
@@ -1394,7 +1416,8 @@
           <div><dt>Fecha</dt><dd>${esc(date)}</dd></div>
           <div><dt>Horario</dt><dd>${esc(appointment.time)}${appointment.endTime ? ` – ${esc(appointment.endTime)}` : ''} · ${appointment.minutes} min</dd></div>
           <div><dt>Motivo</dt><dd>${esc(appointment.treatment)}</dd></div>
-          <div><dt>Profesional</dt><dd>${esc(appointment.doctor)}</dd></div><div><dt>Silla</dt><dd>${appointment.chair?'Silla '+esc(chairName(appointment.chair)):'Pendiente de asignar'}</dd></div>
+          <div><dt>Profesional</dt><dd>${esc(appointment.doctor)}</dd></div><div><dt>Unidad</dt><dd>${appointment.chair?esc(chairName(appointment.chair)):'Pendiente de asignar'}</dd></div>
+          ${appointment.category ? `<div><dt>Tipo de cita</dt><dd>${esc(appointment.category)}</dd></div>` : ''}
           <div><dt>Estado</dt><dd>${status(appointment.rawState, appointment.rawState === 'CONFIRMADA' ? 'success' : 'warning')}</dd></div>
           <div><dt>Observaciones</dt><dd>${esc(appointment.comment || 'Sin observaciones registradas.')}</dd></div>
         </dl>
@@ -1533,7 +1556,7 @@
     if (type === 'appointment') {
       fields = `
     <div class="field wide ssl-appointment-patient">
-      <label for="appointmentPatientName">Paciente · buscar en MySQL</label>
+      <div class="ssl-patient-heading"><label for="appointmentPatientName">Paciente</label><button type="button" class="ssl-appointment-new" id="appointmentNewPatientToggle" aria-controls="appointmentNewPatientFields" aria-expanded="false">＋ Paciente nuevo</button></div>
       <input class="input" name="patient" id="appointmentPatientName"
         autocomplete="off" required placeholder="Escribe nombre, teléfono o expediente">
       <input type="hidden" id="appointmentPatientId" name="idPaciente" value="">
@@ -1543,13 +1566,13 @@
     <div class="field wide ssl-appointment-new-fields" id="appointmentNewPatientFields" hidden>
       <strong>Nuevo paciente</strong>
       <label for="appointmentNewGivenNames">Nombre(s) *</label>
-      <input id="appointmentNewGivenNames" class="input" name="nuevoNombre" autocomplete="given-name" placeholder="Nombre(s)">
+      <input id="appointmentNewGivenNames" class="input" name="nuevoNombre" maxlength="100" autocomplete="given-name" placeholder="Nombre(s)">
       <label for="appointmentNewLastNames">Apellido(s)</label>
-      <input id="appointmentNewLastNames" class="input" name="nuevoApellido" autocomplete="family-name" placeholder="Apellido paterno">
+      <input id="appointmentNewLastNames" class="input" name="nuevoApellido" maxlength="100" autocomplete="family-name" placeholder="Apellido paterno">
       <label for="appointmentNewPhone">Teléfono</label>
-      <input id="appointmentNewPhone" class="input" name="nuevoTelefono" type="tel" autocomplete="tel">
+      <input id="appointmentNewPhone" class="input" name="nuevoTelefono" type="tel" maxlength="35" autocomplete="tel">
       <label for="appointmentNewEmail">Correo electrónico</label>
-      <input id="appointmentNewEmail" class="input" name="nuevoCorreo" type="email" autocomplete="email">
+      <input id="appointmentNewEmail" class="input" name="nuevoCorreo" type="email" maxlength="160" autocomplete="email">
     </div>
     <div class="field wide">
       <label for="appointmentDoctor">Doctor responsable *</label>
@@ -1622,17 +1645,18 @@
         <option value="camita">Px de camita</option>
         <option value="ta">Px de TA</option>
         <option value="sindrome_down">Px Síndrome de Down</option>
+        <option value="cooperador">Paciente cooperador</option>
       </select>
     </div>
 
     <div class="field">
-      <label for="appointmentChair">Silla</label>
+      <label for="appointmentChair">Unidad</label>
       <select class="select" id="appointmentChair" name="chair" required>
-        <option value="A" selected>Blanco</option>
-        <option value="B">Morado</option>
-        <option value="C">Rosa</option>
+        <option value="A" selected>Unidad 1</option>
+        <option value="B">Unidad 2</option>
+        <option value="C">Unidad 3</option>
       </select>
-      <small class="field-help">Selecciona la silla disponible para esta cita.</small>
+      <small class="field-help">Selecciona la unidad disponible para esta cita.</small>
     </div>
 
     <div class="field wide">
@@ -1872,6 +1896,8 @@
   }
 
   function bindCommon() {
+    const { signal } = viewBindings;
+    const onDocument = (type, listener) => document.addEventListener(type, listener, { signal });
     const body = document.body;
     const menu = document.getElementById('menuButton');
     const navPanel=document.getElementById('appSidebar');
@@ -1886,12 +1912,19 @@
         body.classList.remove('nav-open');
       }
     };
-    positionNav();
-    mobileNavQuery.addEventListener?.('change',positionNav);
+    const headerTools = header?.querySelector('.dc-header-tools');
+    const topActions = document.querySelector('.app-topbar .top-actions');
+    const positionTools = () => {
+      const target = mobileNavQuery.matches ? header : topActions;
+      if (target && headerTools && headerTools.parentElement !== target) target.prepend(headerTools);
+    };
+    positionNav(); positionTools();
+    mobileNavQuery.addEventListener?.('change', () => { positionNav(); positionTools(); }, { signal });
     const collapseToggle=document.getElementById('sidebarCollapseToggle');
     const isMobile=()=>mobileNavQuery.matches;
     const syncCollapse=()=>{
       const shown=isMobile()?body.classList.contains('nav-open'):!body.classList.contains('sidebar-is-collapsed');
+      if(navPanel)navPanel.inert=!shown;
       collapseToggle?.setAttribute('aria-expanded',String(shown));
       collapseToggle?.setAttribute('aria-label',shown?'Ocultar barra lateral':'Mostrar barra lateral');
       if(collapseToggle)collapseToggle.title=shown?'Ocultar barra lateral':'Mostrar barra lateral';
@@ -1912,9 +1945,9 @@
       try{localStorage.setItem('ssl-sidebar-collapsed',String(collapsed));}catch(_){}
       syncCollapse();
     });
-    mobileNavQuery.addEventListener?.('change',()=>{closeMenu();syncCollapse();});
+    mobileNavQuery.addEventListener?.('change',()=>{closeMenu();syncCollapse();},{signal});
     syncCollapse();
-    document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeMenu();});
+    onDocument('keydown',(event)=>{if(event.key==='Escape')closeMenu();});
     document.querySelectorAll('.nav-group-trigger').forEach((trigger) => {
       trigger.addEventListener('click', (event) => {
         event.stopPropagation();
@@ -1928,7 +1961,7 @@
         trigger.setAttribute('aria-expanded', String(willOpen));
       });
     });
-    document.addEventListener('click', (event) => {
+    onDocument('click', (event) => {
       if (event.target.closest('.nav-group')) return;
       document.querySelectorAll('.nav-group.open').forEach((group) => {
         group.classList.remove('open');
@@ -1967,7 +2000,7 @@
         options[(index + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length]?.focus();
       }
     });
-    document.addEventListener('click', (event) => {
+    onDocument('click', (event) => {
       if (!event.target.closest('.dc-role')) closeRoleMenu();
     });
 
@@ -1980,7 +2013,11 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
     }
-    document.addEventListener('click', (event) => {
+    let modalOpener;
+    let backdropDown = false;
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    modalBackdrop?.addEventListener('pointerdown', e => { backdropDown = e.target === modalBackdrop; });
+    onDocument('click', (event) => {
       const toastTrigger = event.target.closest('[data-toast]');
       if (toastTrigger) showToast(toastTrigger.dataset.toast);
       const scrollTrigger = event.target.closest('[data-scroll]');
@@ -1990,7 +2027,14 @@
       const modalTrigger = event.target.closest('[data-modal]');
       if (modalTrigger) {
         const backdrop = document.getElementById('modalBackdrop');
-        document.getElementById('modal').innerHTML = modalContent(modalTrigger.dataset.modal, modalTrigger);
+        if (!backdrop.classList.contains('open')) modalOpener = modalTrigger;
+        const modal = document.getElementById('modal');
+        modal.innerHTML = modalContent(modalTrigger.dataset.modal, modalTrigger);
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        const title = modal.querySelector('.modal-head h2');
+        if (title) { title.id ||= 'sslModalTitle'; modal.setAttribute('aria-labelledby',title.id); }
+        else modal.removeAttribute('aria-labelledby');
         if (modalTrigger.dataset.modal === 'appointment') {
           const appointmentChair = document.getElementById('appointmentChair');
           const appointmentDate = document.querySelector('#modal input[name="date"]');
@@ -2004,14 +2048,16 @@
         }
         backdrop.classList.add('open');
         backdrop.setAttribute('aria-hidden', 'false');
+        modal.querySelector('[data-close-modal]')?.focus({ preventScroll: true });
       }
-      if (event.target.closest('[data-close-modal]') || event.target.id === 'modalBackdrop') closeModal();
+      if (event.target.closest('[data-close-modal]') || (event.target === modalBackdrop && backdropDown)) closeModal();
+      backdropDown = false;
     });
     const appointmentError = (message) => {
       const target = document.getElementById('appointmentActionError');
       if (target) { target.textContent = message; target.hidden = false; }
     };
-    document.addEventListener('click', async (event) => {
+    onDocument('click', async (event) => {
       const button = event.target.closest('[data-appointment-delete]');
       if (!button || button.disabled) return;
       const id = Number(button.dataset.appointmentDelete);
@@ -2022,8 +2068,9 @@
         const response = await fetch(`${clinicApi}/clinica/citas/${id}`, { method: 'DELETE' });
         const result = await response.json();
         if (!response.ok) throw new Error(result.mensaje || 'No se pudo eliminar la cita.');
+        if (signal.aborted) return;
         closeModal();
-        if (page === 'dashboard') { window.location.reload(); return; }
+        if (page === 'dashboard') { await renderRoute(page, new URL(location.href)); return; }
         loadedAgendaMonth = '';
         refreshAgendaRange();
         showToast('Cita eliminada de la agenda.');
@@ -2033,7 +2080,7 @@
         button.disabled = false;
       }
     });
-    document.addEventListener('submit', async (event) => {
+    onDocument('submit', async (event) => {
       if (event.target.id === 'agendaConfigForm') {
         event.preventDefault();
         const defaultView = document.getElementById('defaultAgendaView')?.value || 'week';
@@ -2055,10 +2102,11 @@
         try {
           const result = await window.SamanthaAppointmentFlow.save({form, apiBase: clinicApi});
           if (!result?.ok) throw Error('La API no confirmó el guardado.');
+          if (signal.aborted) return;
           closeModal();
           showToast('Cita registrada correctamente en MySQL.');
           if (page === 'agenda') { loadedAgendaMonth=''; refreshAgendaRange(); }
-          else if (page === 'dashboard') window.location.reload();
+          else if (page === 'dashboard') await renderRoute(page, new URL(location.href));
         } catch (error) {
           if (errorBox) { errorBox.hidden = false; errorBox.textContent = error.message; }
           else showToast(error.message);
@@ -2071,7 +2119,7 @@
       closeModal();
       showToast('Registro guardado en la demostración.');
     });
-    document.addEventListener('submit', async (event) => {
+    onDocument('submit', async (event) => {
       if (event.target.id !== 'appointmentEditForm') return;
       event.preventDefault();
       const form = event.target;
@@ -2088,8 +2136,9 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.mensaje || 'No se pudo actualizar la cita.');
+        if (signal.aborted) return;
         closeModal();
-        if (page === 'dashboard') { window.location.reload(); return; }
+        if (page === 'dashboard') { await renderRoute(page, new URL(location.href)); return; }
         loadedAgendaMonth = '';
         refreshAgendaRange();
         showToast('Cita actualizada correctamente.');
@@ -2128,11 +2177,13 @@
 
     function closeModal() {
       const backdrop = document.getElementById('modalBackdrop');
-      backdrop?.classList.remove('open');
-      backdrop?.setAttribute('aria-hidden', 'true');
+      if (!backdrop?.classList.contains('open')) return;
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      if (modalOpener?.isConnected) modalOpener.focus({ preventScroll:true });
     }
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
+    onDocument('keydown', (event) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         closeModal();
         closeMenu();
       }
@@ -2325,6 +2376,7 @@
       const mondayOffset = (first.getDay() + 6) % 7;
       const gridStart = new Date(year, month, 1 - mondayOffset);
       const todayKey = toDateKey(new Date());
+      const canCreate = ['Administrador', 'Recepcionista'].includes(currentRole());
 
       if (heading) heading.textContent = `${capitalize(monthNames[month])} ${year}`;
 
@@ -2334,10 +2386,10 @@
         const dateKey = toDateKey(cellDate);
         const events = monthAppointmentEvents.filter((item) => item.date === dateKey);
         const muted = cellDate.getMonth() !== month;
-        return `<div class="dc-month-day${muted ? ' muted' : ''}${dateKey === todayKey ? ' today' : ''}" data-calendar-date="${dateKey}">
-          <strong>${cellDate.getDate()}</strong>
-          ${events.map((item) => `<button type="button" class="dc-month-chip ${item.tone}" data-modal="appointmentDetails" data-appointment-id="${Number(item.idCita)}" title="${esc(item.time)} · ${esc(item.patient)}"><span class="dc-month-chip-time">${esc(item.time)}</span><span class="dc-month-chip-name">${esc(item.patient)}</span></button>`).join('')}
-          ${!muted ? `<button class="dc-month-add" type="button" data-modal="appointment" data-date="${dateKey}" aria-label="Agendar cita el ${cellDate.getDate()} de ${monthNames[month]}">＋ Agendar</button>` : ''}
+        return `<div class="dc-month-day${muted ? ' muted' : ''}${dateKey === todayKey ? ' today' : ''}" ${canCreate ? 'data-modal="appointment"' : ''} data-date="${dateKey}" data-calendar-date="${dateKey}">
+          ${canCreate ? `<button class="ssl-calendar-date" type="button" data-modal="appointment" data-date="${dateKey}" aria-label="Agendar el ${esc(formatAgendaDate(cellDate))}"><strong>${cellDate.getDate()}</strong></button>` : `<strong>${cellDate.getDate()}</strong>`}
+          ${events.map((item) => `<button type="button" class="dc-month-chip ${item.tone}" aria-label="${esc([item.time, item.patient, item.category].filter(Boolean).join(' · '))}" data-modal="appointmentDetails" data-appointment-id="${Number(item.idCita)}" title="${esc(item.time)} · ${esc(item.patient)}"><span class="dc-month-chip-time">${esc(item.time)}</span><span class="dc-month-chip-name">${esc(item.patient)}</span></button>`).join('')}
+          ${!muted && canCreate ? `<button class="dc-month-add" type="button" data-modal="appointment" data-date="${dateKey}" aria-label="Agendar cita el ${cellDate.getDate()} de ${monthNames[month]}">＋ Agendar</button>` : ''}
         </div>`;
       }).join('');
     }
@@ -2360,7 +2412,22 @@
       demoAppointments = day;
 
       const calendar = document.querySelector('.dc-calendar-body');
-      calendar.querySelectorAll('.dc-event').forEach((event) => event.remove());
+      calendar.querySelectorAll('.dc-event,.ssl-agenda-week-slot').forEach((event) => event.remove());
+      if (['Administrador', 'Recepcionista'].includes(currentRole())) {
+        calendar.insertAdjacentHTML('beforeend', Array.from({ length: 60 }, (_, index) => {
+          const row = Math.floor(index / 6);
+          const col = index % 6;
+          const slotDate = new Date(monday);
+          slotDate.setDate(monday.getDate() + col);
+          const hour = String(8 + row).padStart(2, '0') + ':00';
+          return `<button class="ssl-agenda-week-slot" type="button" style="grid-column:${col + 2};grid-row:${row + 1}" data-modal="appointment" data-date="${toDateKey(slotDate)}" data-time="${hour}" aria-label="Agendar el ${esc(formatAgendaDate(slotDate))} a las ${hour}"></button>`;
+        }).join(''));
+      }
+      const dayDateAction = document.getElementById('agendaDayDateAction');
+      if (dayDateAction) {
+        dayDateAction.dataset.date = toDateKey(agendaDate);
+        dayDateAction.textContent = formatAgendaDate(agendaDate) + ' · Agendar';
+      }
       calendar.insertAdjacentHTML('beforeend', week.map((item) => {
         const appointmentDate = new Date(`${item.date}T12:00:00`);
         const column = (appointmentDate.getDay() + 6) % 7 + 1;
@@ -2368,7 +2435,7 @@
         if (column > 6 || hour < 8 || hour > 17) return '';
         const start = hour - 8;
         const span = Math.max(1, Math.min(10 - start, Math.ceil(item.minutes / 60)));
-        return `<button type="button" class="dc-event ${item.tone}" style="--day:${column};--start:${start};--span:${span}" data-modal="appointmentDetails" data-appointment-id="${Number(item.idCita)}"><b>${esc(item.time)}</b><strong>${esc(item.patient)}</strong><span>${esc(item.treatment)}</span></button>`;
+        return `<button type="button" class="dc-event ${item.tone}" aria-label="${esc([item.time, item.patient, item.category].filter(Boolean).join(' · '))}" style="--day:${column};--start:${start};--span:${span}" data-modal="appointmentDetails" data-appointment-id="${Number(item.idCita)}"><b>${esc(item.time)}</b><strong>${esc(item.patient)}</strong><span>${esc(item.treatment)}</span></button>`;
       }).join(''));
       const dayRows = document.querySelector('.dc-day-view .agenda-day');
       document.querySelector('.dc-day-view .live-empty')?.remove();
@@ -2426,7 +2493,7 @@
       const slots = Array.from({ length: 20 }, (_, index) => 8 * 60 + index * 30);
       const minutesToTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-      const summary = `<div class="dc-chair-day-summary"><div><span>${chair.name}</span><strong>${chair.specialty}</strong><small>${chair.rule}</small></div><div><strong>Vista ${currentAgendaView === 'day' ? 'diaria' : currentAgendaView === 'month' ? 'mensual' : 'semanal'}</strong><span>Usa los controles de fecha para cambiar el periodo</span></div></div>${agendaRecords.some(x=>!x.chair)?'<p class="live-empty">Hay citas sin silla asignada en el periodo consultado. Los espacios sin reserva asignada no garantizan disponibilidad.</p>':''}`;
+      const summary = `<div class="dc-chair-day-summary"><div><span>${chair.name}</span><strong>${chair.specialty}</strong><small>${chair.rule}</small></div><div><strong>Vista ${currentAgendaView === 'day' ? 'diaria' : currentAgendaView === 'month' ? 'mensual' : 'semanal'}</strong><span>Usa los controles de fecha para cambiar el periodo</span></div></div>${agendaRecords.some(x=>!x.chair)?'<p class="live-empty">Hay citas sin unidad asignada en el periodo consultado. Los espacios sin reserva asignada no garantizan disponibilidad.</p>':''}`;
 
       if (currentAgendaView === 'week') {
         const monday = getMonday(agendaDate);
@@ -2487,6 +2554,19 @@
 
           columnDate.setDate(monday.getDate() + index);
 
+          const canCreate = ['Administrador', 'Recepcionista'].includes(currentRole());
+          if (canCreate) {
+            const headerDate = column.querySelector('button') || document.createElement('button');
+            if (!headerDate.isConnected) {
+              headerDate.type = 'button';
+              headerDate.className = 'ssl-calendar-date ssl-week-date';
+              headerDate.dataset.modal = 'appointment';
+              headerDate.append(...Array.from(column.childNodes));
+              column.append(headerDate);
+            }
+            headerDate.dataset.date = toDateKey(columnDate);
+            headerDate.setAttribute('aria-label', 'Agendar el '+formatAgendaDate(columnDate));
+          }
           const dayLabel = column.querySelector('span');
           const dayNumber = column.querySelector('strong');
 
@@ -2517,14 +2597,16 @@
         document.getElementById('agendaDayTitle');
 
       if (!periodTitle || !periodSubtitle) return;
+      const create = document.querySelector('.dc-agenda-create');
+      if (create) create.dataset.date = toDateKey(agendaDate);
 
       if (currentAgendaView === 'day') {
         periodTitle.textContent = formatAgendaDate(agendaDate);
         periodSubtitle.textContent = currentAgendaMode === 'chairs' ?
-          `Vista diaria · Silla ${selectedChair}` :
+          `Vista diaria · ${chairName(selectedChair)}` :
           `Agenda del día · ${agendaRecords.filter((item) => item.date === toDateKey(agendaDate)).length} citas`;
 
-        if (dayTitle) {
+        if (dayTitle && !dayTitle.querySelector('button')) {
           dayTitle.textContent = formatAgendaDate(agendaDate);
         }
 
@@ -2539,7 +2621,7 @@
         )} ${agendaDate.getFullYear()}`;
 
         periodSubtitle.textContent = currentAgendaMode === 'chairs' ?
-          `Vista mensual · Silla ${selectedChair}` :
+          `Vista mensual · ${chairName(selectedChair)}` :
           `Vista mensual · ${agendaRecords.filter((item) => item.date.startsWith(`${agendaDate.getFullYear()}-${String(agendaDate.getMonth() + 1).padStart(2, '0')}`)).length} citas`;
 
         refreshAgendaRange();
@@ -2568,7 +2650,7 @@
       }
 
       periodSubtitle.textContent = currentAgendaMode === 'chairs' ?
-        `Vista semanal · Silla ${selectedChair}` :
+        `Vista semanal · ${chairName(selectedChair)}` :
         `Semana clínica · ${agendaRecords.filter((item) => item.date >= toDateKey(monday) && item.date < toDateKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6))).length} citas`;
 
       updateWeeklyHeader();
@@ -2780,7 +2862,7 @@
         });
 
         document
-          .querySelectorAll('[aria-expanded]')
+          .querySelectorAll('#agendaViewMenuButton[aria-expanded],#agendaOptionsButton[aria-expanded]')
           .forEach((control) => control.setAttribute('aria-expanded', 'false'));
 
         menu.hidden = !willOpen;
@@ -2791,7 +2873,7 @@
     bindAgendaDropdown('agendaViewMenuButton', 'agendaViewMenu');
     bindAgendaDropdown('agendaOptionsButton', 'agendaOptionsMenu');
 
-    document.addEventListener('click', (event) => {
+    onDocument('click', (event) => {
       if (event.target.closest('.dc-view-dropdown, .dc-options-dropdown')) {
         return;
       }
@@ -2801,7 +2883,7 @@
       });
 
       document
-        .querySelectorAll('[aria-expanded]')
+        .querySelectorAll('#agendaViewMenuButton[aria-expanded],#agendaOptionsButton[aria-expanded]')
         .forEach((button) => button.setAttribute('aria-expanded', 'false'));
     });
     let rxRotation = 0;
@@ -2814,13 +2896,18 @@
     }));
   }
 
-  async function loadClinicalData(date = '') {
+  async function loadClinicalData(date = '', signal) {
     try {
       if (requiresBackendConfiguration) {
         throw new Error('Este sitio se abre desde GitHub Pages. Para consultar citas y pacientes, primero configura la URL HTTPS de la API Node.js desplegada en Hostinger. GitHub Pages no puede conectarse directamente a MySQL.');
       }
-      const response = await fetch(`${clinicApi}/clinica/resumen${date ? `?fecha=${encodeURIComponent(date)}` : ''}`, { headers: { Accept: 'application/json' } });
-      if (response.status === 401) { location.replace('/login.html'); throw new Error('La sesión ha terminado.'); }
+      const response = await fetch(`${clinicApi}/clinica/resumen${date ? `?fecha=${encodeURIComponent(date)}` : ''}`, { headers: { Accept: 'application/json' }, signal, credentials:'same-origin' });
+      if (response.status === 401) {
+        // Una respuesta aislada del módulo no debe tratarse como logout.
+        const session = await fetch('/api/auth/me', { credentials:'same-origin', cache:'no-store', signal });
+        if (session.status === 401) location.replace('/login.html');
+        throw new Error('No se pudo verificar el acceso a este módulo.');
+      }
       if (!response.ok) {
         const reason=response.status===401||response.status===403
           ? 'La API exige autenticación o no permite el acceso desde esta página.'
@@ -2834,9 +2921,11 @@
       }
       const payload=await response.json();
       if (!payload || !payload.metricas || !Array.isArray(payload.citas)) throw new Error('La API respondió sin los datos de resumen esperados.');
+      if (signal?.aborted) return;
       clinicalData = payload;
       clinicalError = '';
     } catch (error) {
+      if (signal?.aborted) return;
       clinicalData = null;
       clinicalError = error instanceof TypeError
         ? 'No se pudo acceder al servidor de la API. Comprueba la URL HTTPS, el CORS, la conectividad y si Node.js está activo en Hostinger.'
@@ -2844,41 +2933,196 @@
     }
   }
 
-  if (['dashboard', 'agenda', 'operacion', 'seguimientos', 'finanzas', 'reportes'].includes(page)) {
-    await loadClinicalData();
+  // Los expedientes y editores especializados mantienen su entrada original.
+  const asyncRoutes = new Set(['dashboard','agenda','operacion','seguimientos','radiografias','inventario','configuracion','finanzas','reportes','recordatorios','recetas','tratamientos','pacientes']);
+  const assets = new Map();
+  function loadAsset(path, type) {
+    if (!path) return Promise.resolve();
+    const key = type + ':' + path.split('?')[0];
+    if (!assets.has(key)) {
+      const attribute = type === 'script' ? 'src' : 'href';
+      const filename = new URL(path, location.href).pathname;
+      const existing = Array.from(document.querySelectorAll(type === 'script' ? 'script[src]' : 'link[rel=stylesheet]')).find(el => new URL(el[attribute],location.href).pathname === filename);
+      if (existing) return Promise.resolve();
+      assets.set(key, new Promise((resolve, reject) => {
+        const el = document.createElement(type === 'script' ? 'script' : 'link');
+        if (type === 'style') el.rel = 'stylesheet';
+        el[attribute] = path;
+        el.onload = resolve;
+        el.onerror = () => { assets.delete(key); el.remove(); reject(new Error('No se pudo cargar la sección.')); };
+        document.head.append(el);
+      }));
+    }
+    return assets.get(key);
   }
-  if (page === 'agenda') {
+  const routeAssets = {
+    agenda: ['assets/css/samantha-appointment-flow.css?v=20261217-agenda', 'assets/js/samantha-appointment-flow.js?v=20261217-agenda'],
+    finanzas: ['assets/css/samantha-finanzas.css?v=20261204-finance','assets/js/samantha-finanzas.js?v=20261217-view-lifecycle'],
+    pacientes: ['assets/css/patient-experience.css?v=20260925-attendance-select','assets/js/patient-experience.js?v=20261217-compact-shell'],
+    tratamientos: [null,'assets/js/treatments.js?v=20261217-compact-shell'],
+    recetas: ['assets/css/samantha-recipes.css?v=20261207-signature','assets/js/patient-prescriptions.js?v=20261217-compact-shell'],
+    reportes: ['assets/css/samantha-reportes.css?v=20261204-reports-desktop-kpis','assets/js/samantha-reportes.js?v=20261217-view-lifecycle'],
+    recordatorios: ['assets/css/samantha-reminders.css?v=20261217-redesign','assets/js/recordatorios.js?v=20261217-redesign']
+  };
+  let remindersHtml = directRemindersHtml;
+  async function prepareRoute(nextPage) {
+    const [stylesheet, script] = routeAssets[nextPage] || [];
+    if (nextPage === 'recetas') await loadAsset('assets/js/patient-request-errors.js?v=20261114-save-files-fix','script');
+    await Promise.all([loadAsset(stylesheet,'style'), loadAsset(script,'script')]);
+    if (nextPage !== 'recordatorios' || remindersHtml) return;
+    const result = await fetch(new URL('recordatorios.html',location.href), { credentials:'same-origin', cache:'no-cache' });
+    if (!result.ok) throw new Error('No se pudieron abrir los recordatorios.');
+    const view = new DOMParser().parseFromString(await result.text(),'text/html').getElementById('sslRemindersView');
+    if (!view) throw new Error('No se pudo abrir la sección de recordatorios.');
+    remindersHtml = view.outerHTML;
+  }
+  async function renderRoute(nextPage, url) {
+    viewBindings?.abort();
+    window.dispatchEvent(new Event('ssl:leave'));
+    disposeReminders?.();
+    disposeReminders = null;
+    disposeRecipes?.();
+    disposeRecipes = null;
+    viewBindings = new AbortController();
+    const { signal } = viewBindings;
+    // En móvil la navegación se monta fuera de #app para quedar encima del fondo.
+    document.querySelector('body > #appSidebar')?.remove();
+    document.body.classList.remove('nav-open');
+    page = nextPage;
+    document.body.dataset.page = page;
+    clinicalData = null; clinicalError = ''; agendaError = '';
+    agendaRecords = []; demoAppointments = []; monthAppointmentEvents = [];
+    agendaLoadSequence += 1;
+    if (['dashboard', 'agenda', 'operacion', 'seguimientos', 'finanzas', 'reportes'].includes(page)) {
+      await loadClinicalData('', signal);
+      if (signal.aborted) return;
+    }
+    if (page === 'agenda') {
+      try {
+        const requestedDate = new URLSearchParams(location.search).get('fecha');
+        const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clinicalData?.fecha || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+        await loadAgendaAppointments(new Date(`${selectedDate}T12:00:00`));
+        if (signal.aborted) return;
+        demoAppointments = agendaRecords.filter((item) => item.date === selectedDate);
+      } catch (error) {
+        if (signal.aborted) return;
+        agendaError = error.message;
+      }
+    }
+    if (page === 'dashboard' && clinicalData) {
+      agendaRecords = clinicalData.citas.map(mapAgendaAppointment);
+    }
+    if (page === 'recordatorios') {
+      shell('<section class="ssl-reminders-host"></section>');
+      const host = document.querySelector('.ssl-reminders-host');
+      if (host && remindersHtml && window.SSL_REMINDERS) {
+        const template = document.createElement('template');
+        template.innerHTML = remindersHtml;
+        const source = template.content.querySelector('#sslRemindersView');
+        const view = document.createElement('section');
+        for (const attribute of source.attributes) view.setAttribute(attribute.name,attribute.value);
+        view.append(...source.childNodes);
+        host.append(view);
+        disposeReminders = window.SSL_REMINDERS.mount(view);
+      } else if (host) {
+        const notice = document.createElement('p');
+        notice.setAttribute('role','alert');
+        notice.textContent = 'No se pudieron cargar los recordatorios. Vuelve a entrar para reintentar.';
+        host.append(notice);
+      }
+    } else (renderers[page] || renderLiveDashboard)();
+    bindCommon();
+    window.dispatchEvent(new Event('ssl:ready'));
+    // Abrir un formulario existente únicamente después de elegir esa acción.
+    const assistantUrl=new URL(location.href),assistantAction=assistantUrl.searchParams.get('asistente');
+    if(assistantAction){assistantUrl.searchParams.delete('asistente');history.replaceState(null,'',assistantUrl.href);
+      if(page==='agenda'&&assistantAction==='nueva-cita'&&['Administrador','Recepcionista'].includes(currentRole()))document.querySelector('.dc-agenda-create[data-modal="appointment"]')?.click();
+      if(page==='pacientes'&&assistantAction==='nuevo-paciente')document.querySelector('[data-modal="patient"]')?.click();
+    }
+    if (page === 'agenda') {
+      const id = Number(new URLSearchParams(location.search).get('cita'));
+      if (Number.isSafeInteger(id) && id > 0 && agendaRecords.some((item) => Number(item.idCita) === id)) {
+        const trigger = document.createElement('button');
+        trigger.dataset.modal = 'appointmentDetails';
+        trigger.dataset.appointmentId = String(id);
+        trigger.hidden = true;
+        document.body.appendChild(trigger);
+        trigger.click();
+        trigger.remove();
+      }
+    }
+  }
+  let navigationRequest = 0;
+  let renderedUrl = location.href;
+  function routeName(url) {
+    if (url.origin !== location.origin) return;
+    const prefix = new URL('.', location.href).pathname;
+    if (url.pathname === prefix) return 'dashboard';
+    if (!url.pathname.startsWith(prefix)) return;
+    return nav.find(item => item.href === url.pathname.slice(prefix.length))?.id;
+  }
+  async function navigate(url, historyMode = 'push') {
+    const nextPage = routeName(url);
+    if (!asyncRoutes.has(nextPage) || url.hash) return false;
+    if (page === 'recetas') {
+      const workspace = document.getElementById('sslRxWorkspace');
+      if (workspace?.querySelector('dialog[open], form [type=submit][data-saving="true"]')) {
+        if (historyMode === 'none') history.pushState(null,'',renderedUrl);
+        return true;
+      }
+      const draft = workspace?.querySelector('.ssl-rx-composer form');
+      if (draft?.querySelector('[contenteditable]')?.textContent.trim() || draft?.querySelector('[name="diagnostico"]')?.value.trim()) {
+        const leave = await window.SSLDialogs.ask({title:'¿Salir de Recetas?',description:'El borrador actual no se guardará.',action:'Salir sin guardar',cancelLabel:'Seguir editando',kind:'warning'});
+        if (!leave) {
+          if (historyMode === 'none') history.pushState(null,'',renderedUrl);
+          return true;
+        }
+      }
+    }
+    const request = ++navigationRequest;
+    const main = document.querySelector('.app-main');
+    main?.setAttribute('aria-busy','true');
     try {
-      const requestedDate = new URLSearchParams(location.search).get('fecha');
-      const selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate || '') ? requestedDate : clinicalData?.fecha || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
-      await loadAgendaAppointments(new Date(`${selectedDate}T12:00:00`));
-      demoAppointments = agendaRecords.filter((item) => item.date === selectedDate);
-    } catch (error) {
-      agendaError = error.message;
+      await prepareRoute(nextPage);
+      if (request !== navigationRequest) return true;
+      if (historyMode === 'push' && url.href !== location.href) history.pushState(null,'',url);
+      document.title = (pageMeta[nextPage]?.[1] || 'Recordatorios') + ' · Samantha Studio Lab';
+      await renderRoute(nextPage, url);
+      if (request !== navigationRequest) return true;
+      renderedUrl = location.href;
+      window.scrollTo(0,0);
+    } catch {
+      if (request !== navigationRequest) return true;
+      const toast = document.getElementById('toast');
+      if (toast) {
+        toast.textContent = 'No se pudo abrir la sección. Intenta de nuevo.';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3500);
+      }
+      if (location.href !== renderedUrl) history.replaceState(null,'',renderedUrl);
+    } finally {
+      if (request === navigationRequest) main?.removeAttribute('aria-busy');
     }
+    return true;
   }
-  if (page === 'dashboard' && clinicalData) {
-    agendaRecords = clinicalData.citas.map(mapAgendaAppointment);
+  window.SSLNavigate = (url) => navigate(new URL(url, location.href));
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest('a[href]');
+    if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    const url = new URL(link.href);
+    if (url.hash || !asyncRoutes.has(routeName(url))) return;
+    e.preventDefault();
+    if (url.href === location.href && !document.querySelector('.app-main[aria-busy]') && !document.querySelector('.ssl-reminders-host > [role=alert]')) return;
+    navigate(url);
+  });
+  window.addEventListener('popstate', () => {
+    const url = new URL(location.href);
+    if (asyncRoutes.has(routeName(url)) && !url.hash && renderedUrl !== url.href) navigate(url, 'none');
+  });
+  if (page === 'recordatorios') {
+    if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+    try { await prepareRoute(page); } catch (_) { /* Mensaje de estado en la vista. */ }
   }
-  (renderers[page] || renderLiveDashboard)();
-  bindCommon();
-  window.dispatchEvent(new Event('ssl:ready'));
-  // Abrir un formulario existente únicamente después de elegir esa acción.
-  const assistantUrl=new URL(location.href),assistantAction=assistantUrl.searchParams.get('asistente');
-  if(assistantAction){assistantUrl.searchParams.delete('asistente');history.replaceState(null,'',assistantUrl.href);
-    if(page==='agenda'&&assistantAction==='nueva-cita'&&['Administrador','Recepcionista'].includes(currentRole()))document.querySelector('.dc-agenda-create[data-modal="appointment"]')?.click();
-    if(page==='pacientes'&&assistantAction==='nuevo-paciente')document.querySelector('[data-modal="patient"]')?.click();
-  }
-  if (page === 'agenda') {
-    const id = Number(new URLSearchParams(location.search).get('cita'));
-    if (Number.isSafeInteger(id) && id > 0 && agendaRecords.some((item) => Number(item.idCita) === id)) {
-      const trigger = document.createElement('button');
-      trigger.dataset.modal = 'appointmentDetails';
-      trigger.dataset.appointmentId = String(id);
-      trigger.hidden = true;
-      document.body.appendChild(trigger);
-      trigger.click();
-      trigger.remove();
-    }
-  }
+  await renderRoute(page, new URL(location.href));
 })();

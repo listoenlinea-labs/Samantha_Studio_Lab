@@ -173,7 +173,9 @@ async function show(context){
  filter.oninput=()=>{page=1;seq++;clearTimeout(timer);timer=setTimeout(load,250);};
  $('[data-rx-prev]').onclick=()=>{if(page>1){page--;load();}};$('[data-rx-next]').onclick=()=>{if(page<pages){page++;load();}};
  const resize=()=>{page=1;load();};media.addEventListener('change',resize);
- const observer=new MutationObserver(()=>{if(!live()){observer.disconnect();media.removeEventListener('change',resize);clearTimeout(timer);confirmation.dispose();releasePdf();}});
+ let disposed=false;
+ const dispose=()=>{if(disposed)return;disposed=true;observer.disconnect();media.removeEventListener('change',resize);clearTimeout(timer);confirmation.dispose();releasePdf();};
+ const observer=new MutationObserver(()=>{if(!live())dispose();});
  observer.observe(host,{childList:true});if(host.parentNode)observer.observe(host.parentNode,{childList:true});
  function bindForm(form,initial=null){
   const f=s=>form.querySelector(s),body=f('[data-rx-body]'),submit=initial?f('[type=submit]'):$('[form="ssl-new-form"]'),clear=initial?null:$('[data-rx-clear]'),status=f('[data-rx-status]'),bar=f('.ssl-rx-toolbar');
@@ -248,11 +250,11 @@ async function show(context){
   f('[data-rx-pdf]').onclick=async()=>{try{await openPdf(initial?'/recetas/'+initial.idReceta+'/preview':'/recetas/pacientes/'+selected.idPaciente+'/preview','vista-previa',payload());}catch(e){note(e.message,true);}};
   form.onsubmit=async e=>{
    e.preventDefault();update();if(busy||submit.disabled||!form.reportValidity())return;
-   const data=payload(),id=selected.idPaciente;busy=true;signature.disable(true);const label=submit.textContent;submit.textContent='Guardando…';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select'),clear].filter(x=>x&&!x.disabled);controls.forEach(x=>x.disabled=true);update();
+   const data=payload(),id=selected.idPaciente;busy=true;signature.disable(true);const label=submit.textContent;submit.textContent='Guardando…';submit.dataset.saving='true';body.contentEditable='false';const controls=[...form.querySelectorAll('button,input,select'),clear].filter(x=>x&&!x.disabled);controls.forEach(x=>x.disabled=true);update();
    submit.disabled=true;let saved=null;
    try{saved=await api(initial?'/recetas/'+initial.idReceta:'/recetas/pacientes/'+id,{method:initial?'PUT':'POST',body:JSON.stringify(data)});}
    catch(e){note(e.message,true);}
-   finally{busy=false;signature.disable(false);controls.forEach(x=>x.disabled=false);body.contentEditable='true';submit.textContent=label;update();}
+   finally{busy=false;delete submit.dataset.saving;signature.disable(false);controls.forEach(x=>x.disabled=false);body.contentEditable='true';submit.textContent=label;update();}
    if(!saved||!live())return;
    if(initial){edit.close();}else{body.replaceChildren();for(const x of form.querySelectorAll('[name]'))x.value='';selection=null;applySignature();}
    page=1;await load();notify('Receta '+saved.folio+' guardada.');
@@ -273,7 +275,7 @@ async function show(context){
   if(accepted&&live()&&edit.open&&editForm===current&&!current?.isBusy())edit.close();
  }
  edit.addEventListener('cancel',e=>{e.preventDefault();closeEdit();});$('[data-rx-close]').onclick=closeEdit;edit.addEventListener('close',()=>{editForm=null;$('[data-rx-edit-content]').replaceChildren();});
- newForm=bindForm($('.ssl-rx-composer form'));void signature.load();load();
+ newForm=bindForm($('.ssl-rx-composer form'));void signature.load();load();return dispose;
 }
 async function standalone(host,API_URL){
  const errors=window.SamanthaRequestErrors;

@@ -15,9 +15,10 @@ const appointmentTypes = Object.freeze({
     no_cooperador: 'Px no cooperador',
     camita: 'Px de camita',
     ta: 'Px de TA',
-    sindrome_down: 'Px Síndrome de Down'
+    sindrome_down: 'Px Síndrome de Down',
+    cooperador: 'Paciente cooperador'
 });
-const chairNames = Object.freeze({ A: 'Blanco', B: 'Morado', C: 'Rosa' });
+const chairNames = Object.freeze({ A: 'Unidad 1', B: 'Unidad 2', C: 'Unidad 3' });
 const validDateTime = (value) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
     && !Number.isNaN(Date.parse(`${value}:00Z`));
 
@@ -36,7 +37,20 @@ router.get('/doctores', async (_req, res, next) => {
 // Crear citas reales; no cerrar la ventana hasta que MySQL confirme el INSERT.
 router.post('/citas', async (req, res, next) => {
     const data = req.body || {};
-    const patientId = Number(data.idPaciente);
+    let patientId = Number(data.idPaciente);
+    const raw = data.nuevoPaciente;
+    const newPatient = raw && typeof raw === 'object' && !Array.isArray(raw) ? {
+        name: typeof raw.nombres === 'string' ? raw.nombres.trim() : '',
+        surname: typeof raw.apellidoPaterno === 'string' ? raw.apellidoPaterno.trim() : '',
+        phone: typeof raw.telefono === 'string' ? raw.telefono.trim() : '',
+        email: typeof raw.correo === 'string' ? raw.correo.trim() : ''
+    } : null;
+    if (raw !== undefined && (!newPatient || Number.isSafeInteger(patientId) ||
+        !newPatient.name || newPatient.name.length > 100 || newPatient.surname.length > 100 ||
+        newPatient.phone.length > 35 || newPatient.email.length > 160 ||
+        (newPatient.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newPatient.email)))) {
+        return res.status(400).json({ok:false,mensaje:'Revisa el nombre y datos del paciente nuevo.'});
+    }
     const date = String(data.fecha || '');
     const time = String(data.hora || '');
     const duration = Number(data.duracionMinutos);
@@ -47,21 +61,21 @@ router.post('/citas', async (req, res, next) => {
     const note = String(data.notaRoja || '').trim();
     const startText = date + 'T' + time;
     const startMillis = Date.parse(startText + ':00Z');
-    if (!Number.isSafeInteger(patientId) || patientId < 1 ||
+    if ((!newPatient && (!Number.isSafeInteger(patientId) || patientId < 1)) ||
         !validDateTime(startText) || !Number.isFinite(startMillis) ||
         ![30,45,60,90].includes(duration) ||
         !professional || professional.length > 160 ||
         !reason || reason.length > 255 || note.length > 3500 ||
         !Object.hasOwn(appointmentTypes, type) ||
         !['A','B','C'].includes(chair)) {
-        return res.status(400).json({ ok: false, mensaje: 'Revisa paciente, doctor, fecha, hora, tratamiento, duración y silla.' });
+        return res.status(400).json({ ok: false, mensaje: 'Revisa paciente, doctor, fecha, hora, tratamiento, duración y unidad.' });
     }
     const endDate = new Date(startMillis + duration * 60000);
     const endText = endDate.toISOString().slice(0,19).replace('T',' ');
     const startSql = startText.replace('T',' ') + ':00';
     const comment = [
         'Tipo de cita: ' + appointmentTypes[type],
-        'Silla: ' + chairNames[chair],
+        'Unidad: ' + chairNames[chair],
         note ? 'Complejidad / nota roja: ' + note : ''
     ].filter(Boolean).join('\n');
 
@@ -70,13 +84,15 @@ router.post('/citas', async (req, res, next) => {
         connection = await pool.getConnection();
         await connection.beginTransaction();
         await lockAgenda(connection);
-        const [patients] = await connection.query(
-            'SELECT id_paciente FROM pacientes WHERE id_paciente = ? AND activo = 1 LIMIT 1',
-            [patientId]
-        );
-        if (!patients.length) {
-            await connection.rollback();
-            return res.status(404).json({ ok:false, mensaje:'El paciente ya no está disponible. Busca o registra uno nuevo.' });
+        if (!newPatient) {
+            const [patients] = await connection.query(
+                'SELECT id_paciente FROM pacientes WHERE id_paciente = ? AND activo = 1 LIMIT 1',
+                [patientId]
+            );
+            if (!patients.length) {
+                await connection.rollback();
+                return res.status(404).json({ ok:false, mensaje:'El paciente ya no está disponible. Busca o registra uno nuevo.' });
+            }
         }
         const [conflicts] = await connection.query(
             "SELECT id_cita FROM citas WHERE doctor = ? AND inicio_at < ? " +
@@ -88,7 +104,24 @@ router.post('/citas', async (req, res, next) => {
             await connection.rollback();
             return res.status(409).json({ ok:false, mensaje:'Este doctor ya tiene una cita en ese horario. Elige otra hora.' });
         }
-        if(await chairConflict(connection,chair,startSql,endText)){await connection.rollback();return res.status(409).json({ok:false,mensaje:'La silla ya tiene una cita en ese horario.'});}
+        if(await chairConflict(connection,chair,startSql,endText)){await connection.rollback();return res.status(409).json({ok:false,mensaje:'La unidad ya tiene una cita en ese horario.'});}
+        if (newPatient) {
+            const [person] = await connection.query(
+                'INSERT INTO pacientes (nombres, apellido_paterno, telefono, correo, activo) VALUES (?,?,?,?,1)',
+                [newPatient.name, newPatient.surname || null, newPatient.phone || null, newPatient.email || null]
+            );
+            patientId = person.insertId;
+            const year = new Date().toLocaleDateString('en-CA',{timeZone:'America/Mexico_City',year:'numeric'});
+            const record = 'EXP-' + year + '-' + String(patientId).padStart(6,'0');
+            await connection.query(
+                "INSERT INTO expedientes_paciente (id_paciente, numero_expediente, estado) VALUES (?,?,'ACTIVO')",
+                [patientId, record]
+            );
+            await connection.query(
+                "INSERT INTO auditoria (entidad,id_entidad,accion,detalle) VALUES ('pacientes',?,'CREAR',?)",
+                [patientId, JSON.stringify({ apartado:'AGENDA', numeroExpediente:record })]
+            );
+        }
         const [result] = await connection.query(
             "INSERT INTO citas (id_paciente, inicio_at, fin_at, doctor, motivo, estado, comentario, silla) " +
             "VALUES (?,?,?,?,?,'PROGRAMADA',?,?)",
@@ -99,7 +132,7 @@ router.post('/citas', async (req, res, next) => {
             [patientId, JSON.stringify({ apartado:'CITA',idCita:result.insertId,doctor:professional })]
         );
         await connection.commit();
-        res.status(201).json({ ok:true, idCita:result.insertId, mensaje:'Cita registrada en MySQL.' });
+        res.status(201).json({ ok:true, idCita:result.insertId, idPaciente:patientId, mensaje:'Cita registrada en MySQL.' });
     } catch (error) {
         if (connection) {
             try { await connection.rollback(); } catch (_) {}
@@ -128,7 +161,7 @@ router.patch('/citas/:id', async (req, res, next) => {
         connection = await pool.getConnection();
         await connection.beginTransaction();
         await lockAgenda(connection);
-        const [rows] = await connection.query('SELECT id_paciente, estado, silla FROM citas WHERE id_cita = ? FOR UPDATE', [id]);
+        const [rows] = await connection.query('SELECT id_paciente, estado, silla, comentario FROM citas WHERE id_cita = ? FOR UPDATE', [id]);
         if (!rows.length || rows[0].estado === 'CANCELADA') {
             await connection.rollback();
             return res.status(404).json({ ok: false, mensaje: 'La cita ya no está disponible.' });
@@ -138,13 +171,16 @@ router.patch('/citas/:id', async (req, res, next) => {
         if(!blockingStates.includes(status)){
             const [conflicts]=professional?await connection.query("SELECT id_cita FROM citas WHERE doctor=? AND id_cita<>? AND inicio_at<? AND COALESCE(fin_at,DATE_ADD(inicio_at,INTERVAL 30 MINUTE))>? AND estado NOT IN ('CANCELADA','NO_ASISTIO') LIMIT 1",[professional,id,endSql,startSql]):[[]];
             if(conflicts.length||await chairConflict(connection,chair,startSql,endSql,id)){
-                await connection.rollback();return res.status(409).json({ok:false,mensaje:'El profesional o la silla ya tiene una cita en ese horario.'});
+                await connection.rollback();return res.status(409).json({ok:false,mensaje:'El profesional o la unidad ya tiene una cita en ese horario.'});
             }
         }
+        const savedType=String(rows[0].comentario || '').match(/^Tipo de cita: ([^\r\n]+)/)?.[1];
+        const category=Object.values(appointmentTypes).includes(savedType)?'Tipo de cita: '+savedType:'';
+        const updatedNote=[category, note].filter(Boolean).join('\n');
         await connection.query(
             `UPDATE citas SET inicio_at = ?, fin_at = ?, doctor = ?, motivo = ?, estado = ?, comentario = ?, silla = ?
              WHERE id_cita = ?`,
-            [startSql, endSql, professional || null, reason, status, note || null, chair, id]
+            [startSql, endSql, professional || null, reason, status, updatedNote || null, chair, id]
         );
         await connection.query(
             `INSERT INTO auditoria (entidad, id_entidad, accion, detalle) VALUES ('pacientes', ?, 'EDITAR_CITA', ?)`,

@@ -1,10 +1,20 @@
 (function () {
   'use strict';
 
-  const API_URL = window.APP_CONFIG?.API_URL || 'http://localhost:3000/api';
-  const content = document.querySelector('.content');
-
-  if (!content) return;
+  const API_URL = window.APP_CONFIG?.API_URL || location.origin + '/api';
+  let activeContent, dispose;
+  function start(){
+    const next = document.body.dataset.page === 'pacientes' ? document.querySelector('.app-main > .content') : null;
+    if(next === activeContent)return;
+    dispose?.();
+    activeContent=next;
+    dispose=next && mount(next);
+  }
+  function mount(content) {
+  if (!content || content.querySelector('.access-denied')) return;
+  const controller = new AbortController(), {signal} = controller;
+  const byId = id => content.querySelector('#' + id);
+  const onDocument = (type,listener,capture=false) => document.addEventListener(type,listener,{capture,signal});
 
   let patients = [];
   let total = 0;
@@ -59,7 +69,7 @@
   }
 
   async function api(path, options = {}) {
-    const response = await fetch(`${API_URL}${path}`, options);
+    const response = await fetch(`${API_URL}${path}`, { ...options, ...(options.method ? {} : { signal }) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.mensaje || data.detalle || 'No fue posible completar la operación.');
     return data;
@@ -74,6 +84,7 @@
   }
 
   function showToast(message) {
+    if (signal.aborted) return;
     const toast = document.getElementById('toast');
 
     if (!toast) return;
@@ -93,9 +104,9 @@
   }
 
   function renderRows() {
-    const rows = document.getElementById('pxPatientRows');
-    const count = document.getElementById('patientCount');
-    const results = document.getElementById('pxResults');
+    const rows = byId('pxPatientRows');
+    const count = byId('patientCount');
+    const results = byId('pxResults');
 
     if (!rows) return;
 
@@ -138,13 +149,13 @@
   }
 
   async function loadPatients(buscar = '') {
-    const rows = document.getElementById('pxPatientRows');
+    const rows = byId('pxPatientRows');
 
     try {
       rows.innerHTML = '<tr><td colspan="7">Cargando pacientes…</td></tr>';
 
       const response = await fetch(
-        `${API_URL}/pacientes?buscar=${encodeURIComponent(buscar)}&pagina=1&limite=20`
+        `${API_URL}/pacientes?buscar=${encodeURIComponent(buscar)}&pagina=1&limite=20`, {signal}
       );
 
       const data = await response.json().catch(() => ({}));
@@ -260,10 +271,10 @@
   async function loadDrawerTab(tab) {
     if (!activePatient) return;
     activeDrawerTab = tab;
-    document.querySelectorAll('[data-px-tab]').forEach((button) => {
+    content.querySelectorAll('[data-px-tab]').forEach((button) => {
       button.classList.toggle('active', button.dataset.pxTab === tab);
     });
-    const panel = document.getElementById('pxDrawerPanel');
+    const panel = byId('pxDrawerPanel');
     panel.innerHTML = '<div class="px-loading">Cargando información…</div>';
     try {
       const data = await api(`/pacientes/${activePatient.idPaciente}/${tab}`);
@@ -289,16 +300,16 @@
       }
     };
     const definition = definitions[type];
-    document.getElementById('pxDrawer').insertAdjacentHTML('beforeend', `<div class="px-quick-modal" role="dialog" aria-modal="true"><form data-px-form="${type}"><button type="button" class="px-modal-close" data-px-close-modal>×</button><h3>${definition.title}</h3><div class="px-form-grid">${definition.fields}</div><div class="px-modal-actions"><button type="button" data-px-close-modal>Cancelar</button><button class="px-primary" type="submit">Guardar</button></div></form></div>`);
+    byId('pxDrawer').insertAdjacentHTML('beforeend', `<div class="px-quick-modal" role="dialog" aria-modal="true"><form data-px-form="${type}"><button type="button" class="px-modal-close" data-px-close-modal>×</button><h3>${definition.title}</h3><div class="px-form-grid">${definition.fields}</div><div class="px-modal-actions"><button type="button" data-px-close-modal>Cancelar</button><button class="px-primary" type="submit">Guardar</button></div></form></div>`);
   }
 
   function openDrawer(patient) {
-    const drawer = document.getElementById('pxDrawer');
+    const drawer = byId('pxDrawer');
 
     activePatient = patient;
     activeDrawerTab = 'citas';
     drawer.dataset.patientId = String(patient.idPaciente);
-    document.getElementById('pxDrawerContent').innerHTML = `
+    byId('pxDrawerContent').innerHTML = `
       <header class="px-patient-header">
         <label class="px-avatar-edit" title="Cambiar foto de perfil">
           ${avatar(patient, true)}
@@ -326,23 +337,23 @@
       </label>
       ${drawerTabs()}`;
 
-    const scrim = document.getElementById('pxDrawerScrim');
+    const scrim = byId('pxDrawerScrim');
 
     drawer.classList.add('open');
     scrim.classList.add('open');
     drawer.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('px-no-scroll');
+    if (!signal.aborted) document.body.classList.add('px-no-scroll');
     loadDrawerTab('citas');
   }
 
   function closeDrawer() {
-    const drawer = document.getElementById('pxDrawer');
-    const scrim = document.getElementById('pxDrawerScrim');
+    const drawer = byId('pxDrawer');
+    const scrim = byId('pxDrawerScrim');
 
     drawer.classList.remove('open');
     scrim.classList.remove('open');
     drawer.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('px-no-scroll');
+    if (!signal.aborted) document.body.classList.remove('px-no-scroll');
     activePatient = null;
   }
 
@@ -352,8 +363,8 @@
   }[status] || status);
 
   function renderAttendance() {
-    const search = document.getElementById('pxAttendanceSearch').value.trim().toLocaleLowerCase('es-MX');
-    const status = document.getElementById('pxAttendanceStatus').value;
+    const search = byId('pxAttendanceSearch').value.trim().toLocaleLowerCase('es-MX');
+    const status = byId('pxAttendanceStatus').value;
     const items = attendanceItems.filter((item) => {
       const matchesSearch = !search || `${item.paciente} ${item.motivo || ''}`.toLocaleLowerCase('es-MX').includes(search);
       const matchesStatus = !status || (status === 'PENDIENTE'
@@ -362,14 +373,14 @@
       return matchesSearch && matchesStatus;
     });
     const count = (states) => attendanceItems.filter((item) => states.includes(item.estado)).length;
-    document.getElementById('pxAttendanceSummary').innerHTML = `
+    byId('pxAttendanceSummary').innerHTML = `
       <article><span>Citas del día</span><strong>${attendanceItems.length}</strong></article>
       <article><span>Pendientes</span><strong>${count(['PROGRAMADA', 'CONFIRMADA', 'POR_CONFIRMAR'])}</strong></article>
       <article><span>Llegaron o atendidas</span><strong>${count(['EN_SALA', 'FINALIZADA'])}</strong></article>
       <article><span>No asistieron</span><strong>${count(['NO_ASISTIO'])}</strong></article>`;
-    document.getElementById('pxAttendanceCount').textContent = `${items.length} ${items.length === 1 ? 'cita' : 'citas'}`;
-    const future = document.getElementById('pxAttendanceDate').value > todayMexico();
-    document.getElementById('pxAttendanceRows').innerHTML = items.length ? items.map((item) => {
+    byId('pxAttendanceCount').textContent = `${items.length} ${items.length === 1 ? 'cita' : 'citas'}`;
+    const future = byId('pxAttendanceDate').value > todayMexico();
+    byId('pxAttendanceRows').innerHTML = items.length ? items.map((item) => {
       const fixed = item.estado === 'FINALIZADA';
       const canMark = !future && !fixed;
       return `<tr>
@@ -387,9 +398,9 @@
   }
 
   async function loadAttendance() {
-    const fecha = document.getElementById('pxAttendanceDate').value;
+    const fecha = byId('pxAttendanceDate').value;
     const request = ++attendanceRequest;
-    const rows = document.getElementById('pxAttendanceRows');
+    const rows = byId('pxAttendanceRows');
     rows.innerHTML = '<tr><td colspan="4" class="px-attendance-empty">Consultando citas…</td></tr>';
     try {
       const data = await api(`/clinica/asistencias?fecha=${encodeURIComponent(fecha)}`);
@@ -399,8 +410,8 @@
     } catch (error) {
       if (request !== attendanceRequest) return;
       attendanceItems = [];
-      document.getElementById('pxAttendanceSummary').innerHTML = '';
-      document.getElementById('pxAttendanceCount').textContent = 'Sin datos';
+      byId('pxAttendanceSummary').innerHTML = '';
+      byId('pxAttendanceCount').textContent = 'Sin datos';
       rows.innerHTML = `<tr><td colspan="4" class="px-attendance-empty" role="alert">${escapeHtml(error.message)}</td></tr>`;
     }
   }
@@ -463,11 +474,11 @@
       <div id="pxDrawerContent"></div>
     </aside>`;
 
-  document.querySelectorAll('[data-px-view]').forEach((button) => button.addEventListener('click', () => {
+  content.querySelectorAll('[data-px-view]').forEach((button) => button.addEventListener('click', () => {
     const attendance = button.dataset.pxView === 'attendance';
-    document.getElementById('pxPatientsView').hidden = attendance;
-    document.getElementById('pxAttendanceView').hidden = !attendance;
-    document.querySelectorAll('[data-px-view]').forEach((tab) => {
+    byId('pxPatientsView').hidden = attendance;
+    byId('pxAttendanceView').hidden = !attendance;
+    content.querySelectorAll('[data-px-view]').forEach((tab) => {
       const selected = tab === button;
       tab.classList.toggle('active', selected);
       tab.setAttribute('aria-selected', String(selected));
@@ -475,22 +486,22 @@
     if (attendance) loadAttendance();
   }));
 
-  document.getElementById('pxAttendanceDate').addEventListener('change', loadAttendance);
-  document.getElementById('pxAttendanceToday').addEventListener('click', () => {
-    document.getElementById('pxAttendanceDate').value = todayMexico();
+  byId('pxAttendanceDate').addEventListener('change', loadAttendance);
+  byId('pxAttendanceToday').addEventListener('click', () => {
+    byId('pxAttendanceDate').value = todayMexico();
     loadAttendance();
   });
-  document.querySelectorAll('[data-attendance-day]').forEach((button) => button.addEventListener('click', () => {
-    const picker = document.getElementById('pxAttendanceDate');
+  content.querySelectorAll('[data-attendance-day]').forEach((button) => button.addEventListener('click', () => {
+    const picker = byId('pxAttendanceDate');
     const value = new Date(`${picker.value}T12:00:00`);
     value.setDate(value.getDate() + Number(button.dataset.attendanceDay));
     picker.value = `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
     loadAttendance();
   }));
-  document.getElementById('pxAttendanceSearch').addEventListener('input', renderAttendance);
-  document.getElementById('pxAttendanceStatus').addEventListener('change', renderAttendance);
-  const statusToggle = document.getElementById('pxAttendanceStatusToggle');
-  const statusMenu = document.getElementById('pxAttendanceStatusMenu');
+  byId('pxAttendanceSearch').addEventListener('input', renderAttendance);
+  byId('pxAttendanceStatus').addEventListener('change', renderAttendance);
+  const statusToggle = byId('pxAttendanceStatusToggle');
+  const statusMenu = byId('pxAttendanceStatusMenu');
   const closeStatusMenu = (restoreFocus = false) => {
     statusMenu.hidden = true;
     statusToggle.setAttribute('aria-expanded', 'false');
@@ -506,9 +517,9 @@
     const option = event.target.closest('[data-attendance-filter]');
     if (!option) return;
     const value = option.dataset.attendanceFilter;
-    const filter = document.getElementById('pxAttendanceStatus');
+    const filter = byId('pxAttendanceStatus');
     filter.value = value;
-    document.getElementById('pxAttendanceStatusSelected').textContent = option.firstChild.textContent.trim();
+    byId('pxAttendanceStatusSelected').textContent = option.firstChild.textContent.trim();
     statusMenu.querySelectorAll('[data-attendance-filter]').forEach((item) => {
       const selected = item === option;
       item.setAttribute('aria-selected', String(selected));
@@ -529,13 +540,13 @@
       options[next]?.focus();
     }
   });
-  document.addEventListener('click', (event) => {
+  onDocument('click', (event) => {
     if (!event.target.closest('.px-attendance-status-field')) closeStatusMenu();
   });
-  document.getElementById('pxAttendanceRows').addEventListener('click', async (event) => {
+  byId('pxAttendanceRows').addEventListener('click', async (event) => {
     const button = event.target.closest('[data-attendance-id]');
     if (!button || button.disabled) return;
-    const fecha = document.getElementById('pxAttendanceDate').value;
+    const fecha = byId('pxAttendanceDate').value;
     button.disabled = true;
     try {
       await api(`/clinica/asistencias/${button.dataset.attendanceId}`, {
@@ -543,14 +554,14 @@
         body: JSON.stringify({ estado: button.dataset.attendanceStatus })
       });
       showToast('Asistencia guardada en la base de datos.');
-      if (fecha === document.getElementById('pxAttendanceDate').value) await loadAttendance();
+      if (fecha === byId('pxAttendanceDate').value) await loadAttendance();
     } catch (error) {
       showToast(error.message);
       button.disabled = false;
     }
   });
 
-  document.getElementById('pxPatientRows').addEventListener('click', (event) => {
+  byId('pxPatientRows').addEventListener('click', (event) => {
     const row = event.target.closest('[data-patient-id]');
 
     if (!row) return;
@@ -559,22 +570,22 @@
     if (patient) openDrawer(patient);
   });
 
-  document.getElementById('pxPatientRows').addEventListener('keydown', (event) => {
+  byId('pxPatientRows').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       event.target.closest('[data-patient-id]')?.click();
     }
   });
 
-  document.getElementById('pxSearch').addEventListener('input', (event) => {
+  byId('pxSearch').addEventListener('input', (event) => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => loadPatients(event.target.value.trim()), 300);
   });
 
-  document.getElementById('pxDrawerClose').addEventListener('click', closeDrawer);
-  document.getElementById('pxDrawerScrim').addEventListener('click', closeDrawer);
+  byId('pxDrawerClose').addEventListener('click', closeDrawer);
+  byId('pxDrawerScrim').addEventListener('click', closeDrawer);
 
-  document.getElementById('pxDrawer').addEventListener('click', async (event) => {
+  byId('pxDrawer').addEventListener('click', async (event) => {
     const tab = event.target.closest('[data-px-tab]');
     if (tab) {
       loadDrawerTab(tab.dataset.pxTab);
@@ -601,14 +612,14 @@
         });
         showToast('Tarea actualizada correctamente.');
         await loadDrawerTab('tareas');
-        await loadPatients(document.getElementById('pxSearch').value.trim());
+        await loadPatients(byId('pxSearch').value.trim());
       } catch (error) {
         showToast(error.message);
       }
     }
   });
 
-  document.getElementById('pxDrawer').addEventListener('focusout', async (event) => {
+  byId('pxDrawer').addEventListener('focusout', async (event) => {
     if (event.target.id !== 'pxGeneralNote' || !activePatient) return;
     const note = event.target.value.trim();
     if (note === String(activePatient.notaGeneral || '')) return;
@@ -624,7 +635,7 @@
     }
   });
 
-  document.getElementById('pxDrawer').addEventListener('submit', async (event) => {
+  byId('pxDrawer').addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-px-form]');
     if (!form || !activePatient) return;
     event.preventDefault();
@@ -649,19 +660,19 @@
       form.closest('.px-quick-modal')?.remove();
       showToast(result.mensaje || 'Cambios guardados correctamente.');
       await loadDrawerTab(endpoint.tab);
-      await loadPatients(document.getElementById('pxSearch').value.trim());
+      await loadPatients(byId('pxSearch').value.trim());
     } catch (error) {
       showToast(error.message);
       submitButton.disabled = false;
     }
   });
 
-  document.addEventListener('keydown', (event) => {
+  onDocument('keydown', (event) => {
     if (event.key === 'Escape') closeDrawer();
   });
 
   // Captura el formulario global "Nuevo paciente" creado por clinic-app.js.
-  document.addEventListener('submit', async (event) => {
+  onDocument('submit', async (event) => {
     const form = event.target;
 
     if (form.id !== 'demoForm' || !form.querySelector('[name="firstName"]')) return;
@@ -707,6 +718,7 @@
         throw new Error(result.mensaje || 'No fue posible registrar el paciente.');
       }
 
+      if (signal.aborted) return;
       document.getElementById('modalBackdrop')?.classList.remove('open');
       document.getElementById('modalBackdrop')?.setAttribute('aria-hidden', 'true');
 
@@ -717,13 +729,13 @@
     }
   }, true);
 
-  document.querySelectorAll('[data-demo-toast]').forEach((button) => {
+  content.querySelectorAll('[data-demo-toast]').forEach((button) => {
     button.addEventListener('click', () => showToast(button.dataset.demoToast));
   });
-  document.addEventListener('change', async (event) => {
+  onDocument('change', async (event) => {
     if (event.target.id !== 'pxPhotoInput') return;
 
-    const idPaciente = Number(document.getElementById('pxDrawer').dataset.patientId);
+    const idPaciente = Number(byId('pxDrawer').dataset.patientId);
     const archivo = event.target.files?.[0];
 
     if (!archivo) return;
@@ -764,4 +776,9 @@
     }
   });
   loadPatients();
+  return () => { controller.abort(); clearTimeout(searchTimer); document.body.classList.remove('px-no-scroll'); };
+  }
+  window.addEventListener('ssl:leave',()=>{dispose?.();dispose=null;activeContent=null;});
+  window.addEventListener('ssl:ready',start);
+  start();
 })();

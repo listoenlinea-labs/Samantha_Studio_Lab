@@ -7,8 +7,8 @@ test('recetas y expediente comparten confirmación accesible sin confirmaciones 
  assert.match(source,/data-rx-confirm aria-labelledby="ssl-rx-confirm-title" aria-describedby="ssl-rx-confirm-description"/);
  assert.match(source,/data-rx-confirm-cancel autofocus/);
  for(const title of ['¿Salir sin guardar?','¿Eliminar receta?','¿Limpiar receta?'])assert.ok(source.includes(title));
- assert.match(read('docs/recetas.html'),/patient-prescriptions\.js\?v=20261206-confirm-spacing/);
- assert.match(read('docs/historial-paciente.html'),/patient-prescriptions\.js\?v=20261206-confirm-spacing/);
+ assert.match(read('docs/recetas.html'),/patient-prescriptions\.js\?v=20261217-compact-shell/);
+ assert.match(read('docs/historial-paciente.html'),/patient-prescriptions\.js\?v=20261217-compact-shell/);
 });
 test('confirmación: aceptar, cancelar, Escape, X, foco y desmontaje',async()=>{
  const doc={activeElement:null},els={};
