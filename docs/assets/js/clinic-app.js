@@ -4,7 +4,7 @@
   if (location.hostname.endsWith('.github.io')) return;
   const seed = window.SSL_SEED || {};
   let page = document.body.dataset.page || 'dashboard';
-  let viewBindings, disposeReminders;
+  let viewBindings, disposeReminders, disposeRecipes;
   const directReminders = document.getElementById('sslRemindersView');
   const directRemindersHtml = directReminders?.outerHTML;
   if (page === 'recordatorios') directReminders?.remove();
@@ -1353,7 +1353,11 @@
 
   function renderRecipes() {
     shell('<section class="ssl-recipes-page"><div id="sslRxWorkspace"></div></section>');
-    window.SamanthaPrescriptions.standalone(document.getElementById('sslRxWorkspace'),clinicApi);
+    const host = document.getElementById('sslRxWorkspace');
+    if (host && window.SamanthaPrescriptions) window.SamanthaPrescriptions.standalone(host,clinicApi).then(dispose => {
+      if (host.isConnected) disposeRecipes = dispose;
+      else dispose?.();
+    });
   }
 
   const renderers = {
@@ -2887,7 +2891,7 @@
   }
 
   // Los expedientes y editores especializados mantienen su entrada original.
-  const asyncRoutes = new Set(['dashboard','agenda','operacion','seguimientos','radiografias','inventario','configuracion','finanzas','reportes','recordatorios']);
+  const asyncRoutes = new Set(['dashboard','agenda','operacion','seguimientos','radiografias','inventario','configuracion','finanzas','reportes','recordatorios','recetas','tratamientos']);
   const assets = new Map();
   function loadAsset(path, type) {
     if (!path) return Promise.resolve();
@@ -2911,12 +2915,15 @@
   const routeAssets = {
     agenda: ['assets/css/samantha-appointment-flow.css?v=20261217-agenda', 'assets/js/samantha-appointment-flow.js?v=20261217-agenda'],
     finanzas: ['assets/css/samantha-finanzas.css?v=20261204-finance','assets/js/samantha-finanzas.js?v=20261208-fiscal-off'],
+    tratamientos: [null,'assets/js/treatments.js?v=20261217-compact-shell'],
+    recetas: ['assets/css/samantha-recipes.css?v=20261207-signature','assets/js/patient-prescriptions.js?v=20261217-compact-shell'],
     reportes: ['assets/css/samantha-reportes.css?v=20261204-reports-desktop-kpis','assets/js/samantha-reportes.js?v=20261216-chair-colors'],
     recordatorios: ['assets/css/samantha-reminders.css?v=20261217-redesign','assets/js/recordatorios.js?v=20261217-redesign']
   };
   let remindersHtml = directRemindersHtml;
   async function prepareRoute(nextPage) {
     const [stylesheet, script] = routeAssets[nextPage] || [];
+    if (nextPage === 'recetas') await loadAsset('assets/js/patient-request-errors.js?v=20261114-save-files-fix','script');
     await Promise.all([loadAsset(stylesheet,'style'), loadAsset(script,'script')]);
     if (nextPage !== 'recordatorios' || remindersHtml) return;
     const result = await fetch(new URL('recordatorios.html',location.href), { credentials:'same-origin', cache:'no-cache' });
@@ -2929,6 +2936,8 @@
     viewBindings?.abort();
     disposeReminders?.();
     disposeReminders = null;
+    disposeRecipes?.();
+    disposeRecipes = null;
     viewBindings = new AbortController();
     const { signal } = viewBindings;
     // En móvil la navegación se monta fuera de #app para quedar encima del fondo.
@@ -3004,6 +3013,21 @@
   async function navigate(url, historyMode = 'push') {
     const nextPage = routeName(url);
     if (!asyncRoutes.has(nextPage) || url.hash) return false;
+    if (page === 'recetas') {
+      const workspace = document.getElementById('sslRxWorkspace');
+      if (workspace?.querySelector('dialog[open], form [type=submit][data-saving="true"]')) {
+        if (historyMode === 'none') history.pushState(null,'',renderedUrl);
+        return true;
+      }
+      const draft = workspace?.querySelector('.ssl-rx-composer form');
+      if (draft?.querySelector('[contenteditable]')?.textContent.trim() || draft?.querySelector('[name="diagnostico"]')?.value.trim()) {
+        const leave = await window.SSLDialogs.ask({title:'¿Salir de Recetas?',description:'El borrador actual no se guardará.',action:'Salir sin guardar',cancelLabel:'Seguir editando',kind:'warning'});
+        if (!leave) {
+          if (historyMode === 'none') history.pushState(null,'',renderedUrl);
+          return true;
+        }
+      }
+    }
     const request = ++navigationRequest;
     const main = document.querySelector('.app-main');
     main?.setAttribute('aria-busy','true');
@@ -3038,7 +3062,7 @@
     const url = new URL(link.href);
     if (url.hash || !asyncRoutes.has(routeName(url))) return;
     e.preventDefault();
-    if (url.href === location.href && !document.querySelector('.app-main[aria-busy]')) return;
+    if (url.href === location.href && !document.querySelector('.app-main[aria-busy]') && !document.querySelector('.ssl-reminders-host > [role=alert]')) return;
     navigate(url);
   });
   window.addEventListener('popstate', () => {
