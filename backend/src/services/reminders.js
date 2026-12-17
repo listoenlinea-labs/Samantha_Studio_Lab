@@ -5,6 +5,7 @@
    Al reprogramar una cita, la clave id_cita+fecha permite nuevos avisos. */
 const nodemailer=require('nodemailer');
 const pool=require('../config/database');
+const emailTemplate=require('./reminder-email-template');
 const TIME_ZONE='America/Mexico_City';
 const WINDOW_MS=15*60*1000;
 const flag=v=>v===true||v===1||v==='1'||v==='true';
@@ -57,6 +58,9 @@ function providers(){
 }
 function emailBody(cita,cfg){
  const time=mxDateAndHour(cita),clinic=cfg.nombre_consultorio||"Samantha's Studio Lab";
+ if(cfg.plantilla_correo||cfg.whatsapp_contacto||cfg.url_ubicacion){
+  return emailTemplate.render(cfg.plantilla_correo,cfg,{patient:cita.nombrePaciente,date:time.dateDisplay,hour:time.hour,professional:cita.doctor});
+ }
  const message='Hola '+cita.nombrePaciente+',\n\nTe recordamos tu cita dental el '+time.dateDisplay+' a las '+time.hour+'.\n'+
    (cita.doctor?'Profesional: '+cita.doctor+'\n':'')+
    (cfg.direccion_consultorio?'Dirección: '+cfg.direccion_consultorio+'\n':'')+

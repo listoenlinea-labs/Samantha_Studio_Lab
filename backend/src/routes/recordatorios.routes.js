@@ -3,6 +3,7 @@ const express=require('express');
 const pool=require('../config/database');
 const reminders=require('../services/reminders');
 const router=express.Router();
+const emailTemplate=require('../services/reminder-email-template');
 const text=(x,max)=>String(x==null?'':x).trim().slice(0,max+1);
 const flags=v=>v===true||v==='true'||v===1||v==='1';
 function validateList(list){return Array.isArray(list)&&list.length>0&&list.length<=3&&list.every(x=>Number.isInteger(x)&&x>=1&&x<=3)}
@@ -14,7 +15,8 @@ router.get('/configuracion',async(req,res,next)=>{
    nombreConsultorio:cfg.nombre_consultorio,direccionConsultorio:cfg.direccion_consultorio||'',
    diasAntes:reminders.asList(cfg.dias_antes),horasAntes:reminders.asList(cfg.horas_antes),
    horaEnvio:cfg.hora_envio,correoHabilitado:!!cfg.email_habilitado,whatsappHabilitado:!!cfg.whatsapp_habilitado,
-   proveedores:reminders.providers()}});
+   personalizacionCorreo:true,plantillaPredeterminada:emailTemplate.DEFAULT_TEMPLATE,plantillaCorreo:cfg.plantilla_correo||null,
+   whatsappContacto:cfg.whatsapp_contacto||'',urlUbicacion:cfg.url_ubicacion||'',proveedores:reminders.providers()}});
  }catch(e){next(e)}
 });
 router.patch('/configuracion',async(req,res,next)=>{
@@ -23,9 +25,21 @@ router.patch('/configuracion',async(req,res,next)=>{
   const hour=Number(r.horaEnvio),days=r.diasAntes,hours=r.horasAntes;
   if(!name||name.length>120||address.length>300||!validateList(days)||!validateList(hours)||!Number.isInteger(hour)||hour<0||hour>23)
    return res.status(400).json({ok:false,mensaje:'Revisa horarios, días, horas y datos del consultorio.'});
-  await pool.query(
-   'UPDATE recordatorios_config SET nombre_consultorio=?,direccion_consultorio=?,dias_antes=?,horas_antes=?,hora_envio=?,email_habilitado=?,whatsapp_habilitado=? WHERE id=1',
-   [name,address||null,JSON.stringify(days),JSON.stringify(hours),hour,flags(r.correoHabilitado)?1:0,flags(r.whatsappHabilitado)?1:0]);
+  // Only replace new fields if the current client explicitly includes them.
+  const updates=['nombre_consultorio=?','direccion_consultorio=?','dias_antes=?','horas_antes=?','hora_envio=?','email_habilitado=?','whatsapp_habilitado=?'];
+  const params=[name,address||null,JSON.stringify(days),JSON.stringify(hours),hour,flags(r.correoHabilitado)?1:0,flags(r.whatsappHabilitado)?1:0];
+  const fields=[
+   ['plantillaCorreo','plantilla_correo',2000,value=>value.length>=10?value:''],
+   ['whatsappContacto','whatsapp_contacto',25,emailTemplate.contactPhone],
+   ['urlUbicacion','url_ubicacion',2048,emailTemplate.mapsUrl]
+  ];
+  for(const [key,column,max,normalize] of fields){
+   if(!Object.hasOwn(r,key))continue;
+   const raw=text(r[key],max), value=normalize(raw);
+   if(raw.length>max||(raw&&!value))return res.status(400).json({ok:false,mensaje:key==='urlUbicacion'?'Usa un enlace HTTPS de Google Maps.':key==='whatsappContacto'?'Revisa el número de WhatsApp de contacto.':'El mensaje del correo debe tener entre 10 y 2000 caracteres.'});
+   updates.push(column+'=?');params.push(value||null);
+  }
+  await pool.query('UPDATE recordatorios_config SET '+updates.join(',')+' WHERE id=1',params);
   res.json({ok:true,mensaje:'Preferencias guardadas. Los envíos siguen sujetos a los proveedores, consentimiento y REMINDERS_ENABLED.'});
  }catch(e){next(e)}
 });

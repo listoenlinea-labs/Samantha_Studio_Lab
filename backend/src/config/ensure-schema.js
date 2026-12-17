@@ -141,6 +141,9 @@ async function asegurarEsquema(pool) {
         whatsapp_habilitado TINYINT(1) NOT NULL DEFAULT 0,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+    for (const [column, definition] of [['plantilla_correo','TEXT NULL'],['whatsapp_contacto','VARCHAR(12) NULL'],['url_ubicacion','VARCHAR(2048) NULL']]) {
+        await asegurarColumna(pool,'recordatorios_config',column,definition);
+    }
     await pool.query("INSERT IGNORE INTO recordatorios_config (id) VALUES (1)");
     // 'citas' puede ser una tabla antigua cuyo id_cita es INT en vez de BIGINT.
     // MySQL exige que la FK coincida en tipo, tamaño y signo con la columna padre.

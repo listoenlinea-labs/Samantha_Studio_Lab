@@ -6,7 +6,8 @@ function charts(){
  const hook="window.addEventListener('ssl:ready',start);start();";
  assert.ok(source.includes(hook));
  const window={};
- vm.runInNewContext(source.replace(hook,'window.charts={monthly,bars,appointmentStates,chairLabels,state,renderKpis};'),{window,Intl,Date,URLSearchParams});
+ const isolated=source.replace("root.innerHTML='<div class=\"sr-head\">","return {monthly,bars,appointmentStates,chairLabels,state,renderKpis};root.innerHTML='<div class=\"sr-head\">");
+ vm.runInNewContext(isolated.replace(hook,'window.charts=mount({});'),{window,Intl,Date,URLSearchParams});
  return window.charts;
 }
 test('un mes sin citas siempre dibuja eje, cero y marcador',()=>{
@@ -21,12 +22,12 @@ test('evolución mensual real, con meses intermedios sin registros',()=>{
  assert.match(html,/8 citas/);assert.match(html,/3 citas/);assert.match(html,/0 citas/);
  assert.equal((html.match(/<circle /g)||[]).length,1);assert.doesNotMatch(html,/NaN|Infinity|style=/);
 });
-test('estados y sillas conservan categorías visibles incluso en cero',()=>{
+test('estados y unidades conservan categorías visibles incluso en cero',()=>{
  const {bars,appointmentStates,chairLabels}=charts();
  const a=bars([],appointmentStates),b=bars([],chairLabels),c=bars([{label:'B',total:7}],chairLabels);
  assert.equal((a.match(/class="sr-bar-svg"/g)||[]).length,7);
  assert.equal((b.match(/class="sr-bar-svg"/g)||[]).length,4);
- assert.match(b,/Blanco/);assert.match(b,/Morado/);assert.match(b,/Rosa/);
+ assert.match(b,/Unidad 1/);assert.match(b,/Unidad 2/);assert.match(b,/Unidad 3/);
  assert.match(b,/Sin registros en el periodo/);assert.match(c,/>7<\/strong>/);
  assert.doesNotMatch(c,/style=/);assert.throws(()=>bars(null,chairLabels));
 });
@@ -36,7 +37,7 @@ test('filtros móviles separados, botón en fila propia e indicadores centrados'
  assert.match(css,/sr-period button\{grid-column:1\/-1;width:100%/);
  assert.match(css,/sr-kpi\{text-align:center;justify-items:center/);
  assert.match(css,/sr-kpi small\{width:100%;text-align:center/);
- assert.match(html,/samantha-reportes\.js\?v=20261216-chair-colors/);
+ assert.match(html,/samantha-reportes\.js\?v=20261217-view-lifecycle/);
  assert.match(html,/samantha-reportes\.css\?v=20261204-reports-desktop-kpis/);
 });
 

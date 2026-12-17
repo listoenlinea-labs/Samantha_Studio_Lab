@@ -1,9 +1,9 @@
 (function () {
   'use strict';
 
-  if (document.body.dataset.page !== 'tratamientos') return;
+  let view, controller;
 
-  const API_URL = window.APP_CONFIG?.API_URL || 'http://localhost:3000/api';
+  const API_URL = window.APP_CONFIG?.API_URL || location.origin + '/api';
   const money = new Intl.NumberFormat('es-MX', {
     style: 'currency',
     currency: 'MXN',
@@ -22,7 +22,8 @@
   async function api(path, options = {}) {
     const response = await fetch(`${API_URL}${path}`, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      ...options
+      ...options,
+      ...(options.method ? {} : { signal:controller?.signal })
     });
     const data = await response.json().catch(() => ({}));
 
@@ -161,15 +162,18 @@
   }
 
   async function loadTreatments() {
+    const active = controller;
     setConnection('', 'Conectando con MySQL…', 'Consultando catalogo_tratamientos.');
 
     try {
       const data = await api('/tratamientos?incluirInactivos=true');
+      if (active.signal.aborted) return;
       treatments = data.items || [];
       renderRows();
       fillCalculator();
       setConnection('success', 'Catálogo sincronizado.', `${treatments.length} registros obtenidos desde la base de datos.`);
     } catch (error) {
+      if (active.signal.aborted) return;
       treatments = [];
       const table = document.getElementById('treatmentTable');
       if (table) table.innerHTML = `<tr><td colspan="7" class="treatment-empty"><strong>No fue posible cargar el catálogo.</strong><br>${escapeHtml(error.message)}</td></tr>`;
@@ -178,6 +182,13 @@
   }
 
   function init() {
+  const next = document.getElementById('treatmentTable');
+  if (view === next) return;
+  controller?.abort();
+  view = next;
+  if (!view) return;
+  controller = new AbortController();
+  const { signal } = controller;
   document.getElementById('newTreatmentButton')?.addEventListener('click', () => openForm());
   document.getElementById('calcTreatment')?.addEventListener('change', syncSelectedTreatment);
   document.getElementById('treatmentSearch')?.addEventListener('input', applyFilters);
@@ -193,7 +204,7 @@
       const treatment = treatments.find((item) => item.idTratamiento === Number(editButton.dataset.editTreatment));
       if (treatment) openForm(treatment);
     }
-  });
+  }, { signal });
 
   document.addEventListener('submit', async (event) => {
     if (event.target.id !== 'treatmentForm') return;
@@ -223,18 +234,20 @@
         method: isEditing ? 'PATCH' : 'POST',
         body: JSON.stringify(payload)
       });
+      if (signal.aborted) return;
       closeForm();
       showToast(isEditing ? 'Tratamiento actualizado en MySQL.' : 'Tratamiento creado en MySQL.');
       await loadTreatments();
     } catch (error) {
+      if (signal.aborted) return;
       showToast(error.message);
       submit.disabled = false;
       submit.textContent = 'Guardar en MySQL';
     }
-  });
+  }, { signal });
 
   loadTreatments();
   }
-  if (document.getElementById('treatmentTable')) init();
-  else window.addEventListener('ssl:ready', init, { once: true });
+  window.addEventListener('ssl:ready', init);
+  init();
 })();
