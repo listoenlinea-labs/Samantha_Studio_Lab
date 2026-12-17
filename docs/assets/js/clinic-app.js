@@ -2956,13 +2956,13 @@
     return assets.get(key);
   }
   const routeAssets = {
-    agenda: ['assets/css/samantha-appointment-flow.css?v=20261217-agenda', 'assets/js/samantha-appointment-flow.js?v=20261217-agenda'],
+    agenda: ['assets/css/samantha-appointment-flow.css?v=20261217-pastel-tipos', 'assets/js/samantha-appointment-flow.js?v=20261217-pastel-tipos'],
     finanzas: ['assets/css/samantha-finanzas.css?v=20261204-finance','assets/js/samantha-finanzas.js?v=20261217-view-lifecycle'],
     pacientes: ['assets/css/patient-experience.css?v=20260925-attendance-select','assets/js/patient-experience.js?v=20261217-compact-shell'],
     tratamientos: [null,'assets/js/treatments.js?v=20261217-compact-shell'],
     recetas: ['assets/css/samantha-recipes.css?v=20261207-signature','assets/js/patient-prescriptions.js?v=20261217-compact-shell'],
     reportes: ['assets/css/samantha-reportes.css?v=20261204-reports-desktop-kpis','assets/js/samantha-reportes.js?v=20261217-view-lifecycle'],
-    recordatorios: ['assets/css/samantha-reminders.css?v=20261217-redesign','assets/js/recordatorios.js?v=20261217-redesign']
+    recordatorios: ['assets/css/samantha-reminders.css?v=20261217-interruptores','assets/js/recordatorios.js?v=20261217-redesign']
   };
   let remindersHtml = directRemindersHtml;
   async function prepareRoute(nextPage) {
