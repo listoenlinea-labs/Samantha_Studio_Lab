@@ -9,6 +9,7 @@
   LATERAL_CRANEO:'Lateral de cráneo',
   OTRO:'Otro estudio'
  });
+ const RADIO_PAGE_SIZE=5;
  const $=id=>document.getElementById(id);
  const escape=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const bytes=x=>(Number(x||0)/1024/1024).toFixed(1)+' MB';
@@ -49,10 +50,10 @@
    throw errors.errorFrom({status:502,headers:res.headers},{mensaje:'La API devolvió una página inesperada en lugar de JSON. Comprueba el estado antes de repetir.'});
   return data;
  }
- async function blobRequest(fileId){
+ async function blobRequest(fileId,endpoint=apiUrl()){
   const errors=window.SamanthaRequestErrors;
   let res;
-  try{res=await fetch(apiUrl()+'/'+fileId,{credentials:'same-origin',cache:'no-store'})}
+  try{res=await fetch(endpoint+'/'+fileId,{credentials:'same-origin',cache:'no-store'})}
   catch(_){throw errors.networkError()}
   return errors.expectBlob(res,['application/pdf','application/dicom','application/zip','model/stl','model/obj','model/ply','video/*','audio/*','application/octet-stream','image/*']);
  }
@@ -90,8 +91,8 @@
    '<option value="LATERAL_CRANEO">Lateral de cráneo · PDF</option>'+
    '<option value="OTRO">Otro estudio</option></select></label>':'';
   return '<section class="ssl-media-card"><h3>'+(all?'Agregar estudio o documento':radio?'Agregar radiografía o estudio':'Agregar documento PDF')+'</h3>'+
-  '<form id="sslMediaUpload" class="ssl-media-form"><label>Seleccionar archivo<input id="sslMediaFile" type="file" accept="'+inputAccept+'" required></label>'+
-  studyTypeField+
+  '<form id="sslMediaUpload" class="ssl-media-form">'+studyTypeField+
+  '<label>Seleccionar archivo<input id="sslMediaFile" type="file" accept="'+inputAccept+'" required></label>'+
   '<label>Descripción (opcional)<input id="sslMediaDescription" maxlength="500" placeholder="Tipo de estudio, fecha o anotación"></label>'+
   (all?'<button type="button" id="sslLocalPreview" class="ssl-media-secondary">Vista previa local, sin guardar</button>':'')+
   '<button class="ssl-media-primary" type="submit">Guardar en expediente</button></form>'+
@@ -113,6 +114,11 @@
  }
  function mainHtml(mode){
   const radio=mode==='radiographs'||mode==='media',all=mode==='media';
+  const radiographTools=mode==='radiographs'?'<section class="ssl-media-library-tools" aria-label="Buscar y filtrar radiografías">'+
+   '<label>Buscar archivos<input id="sslMediaSearch" type="search" autocomplete="off" placeholder="Nombre o tipo de estudio"></label>'+
+   '<label>Formato<select id="sslMediaKind"><option value="">Todos los formatos</option></select></label></section>':'';
+  const pager=mode==='radiographs'?'<div class="ssl-rx-footer"><span id="sslMediaCount" role="status"></span><nav id="sslRxPager" aria-label="Páginas de radiografías" hidden>'+
+   '<button type="button" id="sslRxPrevious" aria-label="Página anterior">‹</button><span id="sslRxPage"></span><button type="button" id="sslRxNext" aria-label="Página siguiente">›</button></nav></div>':'';
   const filters=all?'<section class="ssl-media-library-tools" aria-label="Buscar y filtrar estudios">'+
    '<label>Buscar en el expediente<input id="sslMediaSearch" type="search" autocomplete="off" placeholder="Nombre, descripción o tipo de estudio"></label>'+
    '<label>Tipo<select id="sslMediaKind"><option value="">Todos los formatos</option>'+
@@ -125,8 +131,8 @@
    (all?'<div class="ssl-media-intro"><span>BIBLIOTECA MULTIMEDIA CLÍNICA</span><h3>Todos los estudios, una sola vista.</h3>'+
       '<p>Filtra archivos privados, visualiza documentos y videos, explora modelos 3D y compara fotografías sin abandonar el expediente.</p></div>':'')+
    '<div class="ssl-media-columns">'+formHtml(mode)+
-   '<section class="ssl-media-card"><h3>'+(all?'Estudios del paciente':radio?'Radiografías y tomografías del paciente':'Archivos PDF del paciente')+
-   '</h3>'+filters+'<div id="sslMediaList" aria-live="polite">Cargando archivos…</div>'+
+   '<section class="ssl-media-card'+(mode==='radiographs'?' ssl-rx-library':'')+'"><h3>'+(all?'Estudios del paciente':radio?'Radiografías y tomografías del paciente':'Archivos PDF del paciente')+
+   '</h3>'+filters+radiographTools+'<div id="sslMediaList" aria-live="polite">Cargando archivos…</div>'+pager+
    (all?'<div id="sslMediaCompareBar" class="ssl-media-compare-bar" hidden><span id="sslMediaCompareCount">Selecciona dos fotografías</span>'+
       '<button type="button" id="sslMediaCompareStart" class="ssl-media-secondary" disabled>Comparar fotografías</button>'+
       '<button type="button" id="sslMediaCompareClear">Limpiar</button></div>':'')+'</section></div>'+
@@ -135,6 +141,44 @@
    '</h3><div id="sslMediaViewer" class="ssl-media-viewer"><div class="ssl-media-placeholder">Selecciona un archivo guardado para consultarlo.</div></div>'+
    (radio?'<p class="ssl-media-note">Visor orientativo, no certificado para diagnóstico. STL/OBJ/PLY son superficies 3D, no tomografías de volumen. DICOM con códecs no compatibles requiere PACS profesional.</p>':'')+'</section></div>';
  }
+ function radiographFormat(item){
+  const mime=String(item.tipoMime||'').split(';')[0].toLowerCase(),kind=classify(item);
+  const extension=String(item.nombre||'').match(/\.([a-z0-9]{1,12})$/i)?.[1]?.toUpperCase();
+  if(kind==='pdf')return 'PDF';
+  if(kind==='dicom')return 'DICOM';
+  if(kind==='cbct')return 'ZIP';
+  if(mime==='image/png')return 'PNG';
+  if(mime==='image/jpeg'||extension==='JPG'||extension==='JPEG')return 'JPEG';
+  return extension||({'model/stl':'STL','model/obj':'OBJ','model/ply':'PLY','image/webp':'WEBP','image/gif':'GIF'})[mime]||(kind==='image'?'Imagen':'Otro');
+ }
+ const normalizeQuery=text=>String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX').trim();
+ function seriesGroups(items){
+  const groups=new Map();
+  for(const item of items){
+   if(classify(item)!=='dicom'||!String(item.descripcion||'').startsWith('CBCT:'))continue;
+   const key=String(item.descripcion);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(item);
+  }
+  return groups;
+ }
+ function radiographPage(items,query,format,page){
+  const q=normalizeQuery(query),groups=seriesGroups(items),added=new Set(),matches=[];
+  for(const item of items){
+   const type=radiographFormat(item);
+   if(format&&type!==format)continue;
+   const group=type==='DICOM'?groups.get(String(item.descripcion)):null;
+   if(group?.length>=12&&group.length<=400&&!added.has(item.descripcion)&&
+     (!q||normalizeQuery('Tomografía CBCT Serie DICOM').includes(q)||group.some(i=>normalizeQuery(i.nombre).includes(q)))){
+    matches.push({series:item.descripcion,size:group.length});added.add(item.descripcion);
+   }
+   if(!q||normalizeQuery([item.nombre,item.descripcion,type,kinds[classify(item)]].join(' ')).includes(q))matches.push({item});
+  }
+  const pages=Math.max(1,Math.ceil(matches.length/RADIO_PAGE_SIZE)),currentPage=Math.max(1,Math.min(page,pages));
+  return {entries:matches.slice((currentPage-1)*RADIO_PAGE_SIZE,currentPage*RADIO_PAGE_SIZE),total:matches.length,pages,page:currentPage};
+ }
+ const seriesRow=(uid,size)=>'<article class="ssl-media-series"><strong>Serie CBCT guardada · '+size+' cortes</strong>'+
+   '<button type="button" data-media-series="'+escape(uid)+'">Ver tomografía 2D / 3D / Panorámica</button></article>';
  function listRows(items,cat){
   if(!items.length)return '<p class="ssl-media-empty">Todavía no hay archivos en este apartado.</p>';
   const groups=new Map();
@@ -144,16 +188,17 @@
    }
   }
   const series=[...groups.entries()].filter(([,entries])=>entries.length>=12).map(([uid,entries])=>
-   '<article class="ssl-media-series"><strong>Serie CBCT guardada · '+entries.length+' cortes</strong>'+
-   '<button type="button" data-media-series="'+escape(uid)+'">Ver tomografía 2D / 3D / Panorámica</button></article>').join('');
-  return '<div class="ssl-media-list">'+series+items.map(item=>{
+   seriesRow(uid,entries.length)).join('');
+  return '<div class="ssl-media-list">'+series+items.map(fileRow).join('')+'</div>';
+ }
+ function fileRow(item){
    const id=Number(item.idArchivo),kind=classify(item),mime=String(item.tipoMime||''),name=String(item.nombre||'');
    const action={pdf:'Ver PDF',image:'Ver imagen',video:'Reproducir',audio:'Escuchar',
     '3d':'Visualizar 3D',dicom:'Ver DICOM',cbct:'Ver estudio ZIP'}[kind]||'';
    const preview=!!action&&supportedPreview(item);
    const isCompare=current?.mode==='media'&&kind==='image'&&
     !/\.(tif|tiff|bmp)$/i.test(name);
-   const description=escape(item.descripcion||'Sin descripción'),label=escape(kinds[kind]||'Estudio');
+   const description=escape(item.descripcion||'Sin descripción'),label=escape(current.mode==='radiographs'?radiographFormat(item):kinds[kind]||'Estudio');
    return '<article class="ssl-media-entry" data-file-id="'+id+'" data-file-kind="'+kind+
     '" data-file-query="'+escape((name+' '+(item.descripcion||'')+' '+kinds[kind]).toLowerCase())+'">'+
     '<div class="ssl-media-entry-info"><span class="ssl-media-kind">'+label+'</span>'+
@@ -165,7 +210,29 @@
     (isCompare?'<label class="ssl-media-compare-check"><input type="checkbox" data-media-compare="'+id+'"> Comparar</label>':'')+
     (current.canDelete?'<button type="button" class="ssl-media-delete" data-media-delete="'+id+'">Eliminar</button>':'')+
     '</div></article>';
-  }).join('')+'</div>';
+ }
+ function renderRadiographs(){
+  if(!current||current.mode!=='radiographs'||!current.libraryReady)return;
+  const search=$('sslMediaSearch'),select=$('sslMediaKind'),list=$('sslMediaList'),count=$('sslMediaCount'),pager=$('sslRxPager');
+  if(!search||!select||!list||!count||!pager)return;
+  const result=radiographPage(current.items,search.value,select.value,current.radioPage);
+  current.radioPage=result.page;
+  list.innerHTML=result.entries.length?'<div class="ssl-media-list">'+result.entries.map(entry=>
+   entry.item?fileRow(entry.item):seriesRow(entry.series,entry.size)).join('')+'</div>':
+   '<p class="ssl-media-empty">'+(current.items.length?'No se encontraron estudios con esos filtros.':'Todavía no hay radiografías ni tomografías guardadas.')+'</p>';
+  const start=(result.page-1)*RADIO_PAGE_SIZE+1,end=start+result.entries.length-1;
+  count.textContent=result.total?(start===end?String(start):start+'–'+end)+' de '+result.total+' resultados':'0 resultados';
+  pager.hidden=result.pages<=1;
+  const previous=$('sslRxPrevious'),next=$('sslRxNext');
+  $('sslRxPage').textContent=result.page+' / '+result.pages;
+  previous.disabled=result.page<=1;next.disabled=result.page>=result.pages;
+ }
+ function updateRadiographFormats(){
+  const select=$('sslMediaKind');if(!select)return;
+  const currentValue=select.value;
+  const types=[...new Set(current.items.map(radiographFormat))].sort((a,b)=>a.localeCompare(b,'es-MX'));
+  select.replaceChildren(new Option('Todos los formatos',''),...types.map(type=>new Option(type,type)));
+  select.value=types.includes(currentValue)?currentValue:'';
  }
  function filterLibrary(){
   if(current?.mode!=='media')return;
@@ -191,12 +258,14 @@
   const t=modeToken,cat=category(),container=$('sslMediaList');
   if(!container)return;
   container.textContent='Consultando archivos…';
+  const radio=current.mode==='radiographs';
+  if(radio){current.libraryReady=false;$('sslRxPager').hidden=true;$('sslMediaCount').textContent='';}
   try{
    const data=await jsonRequest(apiUrl()+'?'+new URLSearchParams({categoria:cat}));
    if(t!==modeToken)return;
    current.items=data.items||[];current.canDelete=!!data.canDelete;
-   container.innerHTML=listRows(current.items,cat);
-   filterLibrary();updateCompareBar();
+   if(radio){current.libraryReady=true;updateRadiographFormats();renderRadiographs();}
+   else{container.innerHTML=listRows(current.items,cat);filterLibrary();updateCompareBar();}
   }catch(e){if(t===modeToken)container.textContent=e.message}
  }
  async function viewFile(id){
@@ -335,9 +404,11 @@
   if(items.length<12||items.length>400)throw Error('La serie guardada debe tener entre 12 y 400 cortes. Revisa si faltan archivos.');
   const size=items.reduce((n,item)=>n+Number(item.bytes||0),0);
   if(size>256*1024*1024)throw Error('La serie supera 256 MB; ábrela en un PACS compatible.');
-  const files=[];
+  const files=[],token=modeToken,endpoint=apiUrl();
   for(let i=0;i<items.length;i++){
-    const entry=items[i],blob=await blobRequest(Number(entry.idArchivo));
+    if(token!==modeToken)return;
+    const entry=items[i],blob=await blobRequest(Number(entry.idArchivo),endpoint);
+    if(token!==modeToken)return;
     files.push(new File([blob],entry.nombre,{type:'application/dicom'}));
     const label=$('sslCbctSelected');if(label)label.textContent='Descargando corte '+(i+1)+' de '+items.length;
   }
@@ -470,6 +541,17 @@
   await refresh();
  }
  function bindEvents(){
+  if(current.mode==='radiographs'){
+   const reset=()=>{current.radioPage=1;renderRadiographs()};
+   $('sslMediaSearch').addEventListener('input',reset);
+   $('sslMediaKind').addEventListener('change',reset);
+   function turn(delta,event){
+    current.radioPage+=delta;renderRadiographs();
+    if(event.currentTarget.disabled)(delta<0?$('sslRxNext'):$('sslRxPrevious')).focus();
+   }
+   $('sslRxPrevious').addEventListener('click',event=>turn(-1,event));
+   $('sslRxNext').addEventListener('click',event=>turn(1,event));
+  }
   if(current.mode==='media'){
    $('sslMediaSearch')?.addEventListener('input',filterLibrary);
    $('sslMediaKind')?.addEventListener('change',filterLibrary);
@@ -524,6 +606,7 @@
     const note=$('sslMediaDescription').value.trim();
     const description=selectedStudy?[studyTypes[selectedStudy],note].filter(Boolean).join(' · '):note;
     await uploadFile(file,description,uploadCategory(file),undefined,selectedStudy);
+    if(current.mode==='radiographs')current.radioPage=1;
     fileForm.reset();syncStudyType();message('Archivo guardado en el expediente.');
     try{await refresh()}catch(_){message('El archivo se guardó, pero no se pudo actualizar el listado. Recarga para consultarlo.',true)}
    }catch(err){message('No se confirmó el guardado: '+err.message,true)}
@@ -566,7 +649,7 @@
  async function render(config){
   dispose();
   processing=false;
-  current={...config,items:[]};
+  current={...config,items:[],radioPage:1,libraryReady:false};
   const element=$('phView');if(!element)return;
   element.innerHTML=mainHtml(config.mode);
   bindEvents();
