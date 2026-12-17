@@ -274,7 +274,7 @@ body.samantha-app-page .dc-header-tools :is(button.dc-search,button.dc-notificat
 }
 @media(min-width:1031px){
  body.samantha-app-page .app-topbar .dc-header-tools button.dc-search{
-  min-width:112px;flex-shrink:0
+  min-width:112px!important;flex-shrink:0
  }
 }
 @media(min-width:761px) and (prefers-reduced-motion:no-preference){
