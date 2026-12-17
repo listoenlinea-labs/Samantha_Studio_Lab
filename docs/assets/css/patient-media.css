@@ -95,3 +95,15 @@
  .ssl-stl-canvas{height:340px}
  .ssl-stl-tools button{flex:1 1 110px}
 }
+
+/* Radiografías: la tarjeta tiene una página de resultados, sin un segundo desplazamiento interno. */
+.ssl-rx-library .ssl-media-list{max-height:none;overflow:visible;gap:8px}
+.ssl-rx-library .ssl-media-library-tools{margin-bottom:12px;grid-template-columns:minmax(0,1fr) minmax(100px,.43fr)}
+.ssl-rx-library .ssl-media-empty{margin:0;padding:20px 12px}
+.ssl-rx-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;color:#665573;font-size:12px;min-width:0}
+.ssl-rx-footer nav{display:inline-flex;align-items:center;gap:8px;flex:none}
+.ssl-rx-footer nav[hidden]{display:none}
+.ssl-rx-footer button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #dfd1e9;border-radius:9px;color:#6d5085;background:#f8f2fb;font-size:22px;line-height:1;cursor:pointer}
+.ssl-rx-footer button:disabled{opacity:.48;cursor:default}
+.ssl-rx-footer button:focus-visible{outline:2px solid #785a99;outline-offset:2px}
+@media(max-width:380px){.ssl-rx-library .ssl-media-library-tools{grid-template-columns:1fr}}
