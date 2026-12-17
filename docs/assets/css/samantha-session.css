@@ -263,3 +263,34 @@ body.samantha-app-page .app-main[aria-busy=true]{cursor:progress}
  #globalSearchClose,.ph-modal-card header button[data-close-modal],.ph-finding-dialog header [data-close-finding],
  .ssl-rx-modal .ssl-rx-close,.ssl-rx-confirm-close,#sf-close{inline-size:44px!important;block-size:44px!important}
 }
+
+/* Barra de herramientas: acciones reconocibles sin cambiar sus eventos. */
+body.samantha-app-page .dc-header-tools :is(button.dc-search,button.dc-notification):not(:disabled):not([aria-disabled="true"]),
+body.samantha-app-page .dc-header-tools :is(button.dc-search,button.dc-notification):not(:disabled):not([aria-disabled="true"]) :is(svg,span){
+ cursor:pointer!important
+}
+body.samantha-app-page .dc-header-tools :is(button.dc-search,button.dc-notification):focus-visible{
+ outline:2px solid #80649f;outline-offset:2px
+}
+@media(min-width:1031px){
+ body.samantha-app-page .app-topbar .dc-header-tools button.dc-search{
+  min-width:112px;flex-shrink:0
+ }
+}
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){
+ body.samantha-app-page .app-topbar .dc-header-tools button.dc-search:not(:disabled):not([aria-disabled="true"]){
+  position:relative
+ }
+ body.samantha-app-page .app-topbar .dc-header-tools button.dc-search:not(:disabled):not([aria-disabled="true"])::after{
+  content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.78) 50%,transparent 62%) 100% 0 / 250% 100% no-repeat;
+  animation:samantha-search-sheen 3s ease-in-out infinite
+ }
+ body.samantha-app-page .app-topbar .dc-header-tools button.dc-search:is(:hover,:focus-visible,[aria-expanded="true"])::after{
+  animation:none;opacity:0
+ }
+}
+@keyframes samantha-search-sheen{
+ 0%,72%{background-position:100% 0}
+ 96%,100%{background-position:0% 0}
+}
