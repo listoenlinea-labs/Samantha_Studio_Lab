@@ -2891,7 +2891,7 @@
   }
 
   // Los expedientes y editores especializados mantienen su entrada original.
-  const asyncRoutes = new Set(['dashboard','agenda','operacion','seguimientos','radiografias','inventario','configuracion','finanzas','reportes','recordatorios','recetas','tratamientos']);
+  const asyncRoutes = new Set(['dashboard','agenda','operacion','seguimientos','radiografias','inventario','configuracion','finanzas','reportes','recordatorios','recetas','tratamientos','pacientes']);
   const assets = new Map();
   function loadAsset(path, type) {
     if (!path) return Promise.resolve();
@@ -2915,6 +2915,7 @@
   const routeAssets = {
     agenda: ['assets/css/samantha-appointment-flow.css?v=20261217-agenda', 'assets/js/samantha-appointment-flow.js?v=20261217-agenda'],
     finanzas: ['assets/css/samantha-finanzas.css?v=20261204-finance','assets/js/samantha-finanzas.js?v=20261208-fiscal-off'],
+    pacientes: ['assets/css/patient-experience.css?v=20260925-attendance-select','assets/js/patient-experience.js?v=20261217-compact-shell'],
     tratamientos: [null,'assets/js/treatments.js?v=20261217-compact-shell'],
     recetas: ['assets/css/samantha-recipes.css?v=20261207-signature','assets/js/patient-prescriptions.js?v=20261217-compact-shell'],
     reportes: ['assets/css/samantha-reportes.css?v=20261204-reports-desktop-kpis','assets/js/samantha-reportes.js?v=20261216-chair-colors'],
@@ -2934,6 +2935,7 @@
   }
   async function renderRoute(nextPage, url) {
     viewBindings?.abort();
+    window.dispatchEvent(new Event('ssl:leave'));
     disposeReminders?.();
     disposeReminders = null;
     disposeRecipes?.();
@@ -2971,8 +2973,14 @@
       shell('<section class="ssl-reminders-host"></section>');
       const host = document.querySelector('.ssl-reminders-host');
       if (host && remindersHtml && window.SSL_REMINDERS) {
-        host.innerHTML = remindersHtml;
-        disposeReminders = window.SSL_REMINDERS.mount(host.querySelector('#sslRemindersView'));
+        const template = document.createElement('template');
+        template.innerHTML = remindersHtml;
+        const source = template.content.querySelector('#sslRemindersView');
+        const view = document.createElement('section');
+        for (const attribute of source.attributes) view.setAttribute(attribute.name,attribute.value);
+        view.append(...source.childNodes);
+        host.append(view);
+        disposeReminders = window.SSL_REMINDERS.mount(view);
       } else if (host) {
         const notice = document.createElement('p');
         notice.setAttribute('role','alert');
