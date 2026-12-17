@@ -1109,43 +1109,28 @@
     );
   }
 
-  function inventoryTone(item) {
-    const text = String(item.sourceStatus || '').toLowerCase();
-    if (text.includes('comprar')) return ['Comprar', 'danger'];
-    if (text.includes('bajo')) return ['Bajo', 'warning'];
-    if (typeof item.current === 'number' && typeof item.minimum === 'number' && item.current <= item.minimum) return [item.current === 0 ? 'Comprar' : 'Bajo', item.current === 0 ? 'danger' : 'warning'];
-    if (typeof item.current !== 'number') return ['Revisar unidad', 'info'];
-    return ['OK', 'success'];
-  }
-
   function renderInventory() {
-    const rows = (seed.inventory || []).map((item) => {
-      const [label, tone] = inventoryTone(item);
-      return `<tr data-search-row data-tone="${tone}"><td><span class="table-title">${esc(item.product)}</span><span class="table-sub">${esc(item.category || 'Sin categoría')}</span></td><td>${esc(item.current ?? '—')} <span class="table-sub">${esc(item.unit || '')}</span></td><td>${esc(item.minimum ?? '—')}</td><td>${esc(item.optimal ?? '—')}</td><td>${esc(item.supplier || 'Por definir')}</td><td>${item.approximateCost ? money.format(item.approximateCost) : '—'}</td><td>${status(label, tone)}</td><td><button class="button soft" data-toast="Consumo registrado en borrador; el backend descontará por tratamiento.">Registrar uso</button></td></tr>`;
-    }).join('');
-    const counts = (seed.inventory || []).reduce((acc, item) => {
-      acc[inventoryTone(item)[1]] = (acc[inventoryTone(item)[1]] || 0) + 1;
-      return acc;
-    }, {});
-    shell(
-      `<div class="ssl-inventory-home">
-      <section class="ssl-home-hero" aria-label="Resumen del inventario"><div class="ssl-home-hero-copy">
-        <p class="ssl-home-eyebrow">CONTROL DE INSUMOS</p>
-        <h1>Todo listo para cada <em>sonrisa.</em></h1>
-        <p>Materiales, existencias y reposición organizados en un solo lugar.</p>
-        <div class="ssl-inventory-actions">${button('Registrar conteo semanal', 'primary', 'data-toast="Conteo semanal guardado localmente en modo demostración."')}${button('Generar orden de compra', 'secondary', 'data-toast="Orden preparada con insumos críticos y bajos."')}</div>
-      </div><div class="ssl-home-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><img class="ssl-home-hero-art" src="assets/img/logo-ssl.svg" alt="" loading="lazy"></section>
-      ${clinicalData ? '' : `<div class="ssl-connection-notice" role="status"><div><strong>Sin conexión con el consultorio</strong><p>No se pudieron cargar los datos. No se muestran cifras estimadas.</p></div><a href="index.html">Reintentar ↻</a></div>`}
-      <section class="ssl-home-overview"><p class="ssl-home-eyebrow">RESUMEN DEL INVENTARIO</p><h2 class="ssl-inventory-heading">Tus insumos de un vistazo</h2>
-      <div class="ssl-home-kpis">
-        <article class="ssl-home-kpi sky"><span class="ssl-home-kpi-label">Insumos importados</span><strong class="ssl-home-kpi-value">${number.format(seed.inventory?.length || 0)}</strong></article>
-        <article class="ssl-home-kpi mint"><span class="ssl-home-kpi-label">Compra inmediata</span><strong class="ssl-home-kpi-value">${number.format(counts.danger || 0)}</strong></article>
-        <article class="ssl-home-kpi peach"><span class="ssl-home-kpi-label">Nivel bajo</span><strong class="ssl-home-kpi-value">${number.format(counts.warning || 0)}</strong></article>
-        <article class="ssl-home-kpi orchid"><span class="ssl-home-kpi-label">Unidad por validar</span><strong class="ssl-home-kpi-value">${number.format(counts.info || 0)}</strong></article>
-      </div></section></div>
-      <div class="callout" style="margin-bottom:16px"><strong>Automatización propuesta:</strong> al cerrar un procedimiento, el sistema descuenta la receta de materiales (por pieza, cartucho, caja, frasco o fracción). El conteo físico semanal corrige diferencias. Si el remanente llega al mínimo configurado o al 25% del óptimo, genera alerta y borrador de compra.</div>
-      <article class="card"><div class="card-head"><div><h2>Inventario maestro</h2><p>Importado de la pestaña “Inventario”; los valores ambiguos se conservan para revisión humana.</p></div></div><div class="toolbar"><input class="input search" id="inventorySearch" placeholder="Producto, categoría o proveedor"><select class="select" id="inventoryFilter" style="width:auto"><option value="">Todos los estados</option><option value="danger">Comprar</option><option value="warning">Bajo</option><option value="info">Revisar unidad</option><option value="success">OK</option></select></div><div class="table-wrap" style="max-height:680px"><table><thead><tr><th>Producto</th><th>Actual</th><th>Mínimo</th><th>Óptimo</th><th>Proveedor</th><th>Costo</th><th>Estado</th><th></th></tr></thead><tbody id="inventoryTable">${rows}</tbody></table></div></article>`
-    );
+    // Aún no existe una fuente de existencias para este módulo. El resumen
+    // clínico no mide su conexión, y el catálogo de ejemplo no es inventario real.
+    shell(`
+      <div class="ssl-inventory-home">
+        <section class="ssl-home-hero" aria-label="Inventario del consultorio">
+          <div class="ssl-home-hero-copy">
+            <p class="ssl-home-eyebrow">CONTROL DE INSUMOS</p>
+            <h1>Inventario del <em>consultorio.</em></h1>
+            <p>Consulta materiales, existencias y reposición desde un mismo lugar.</p>
+          </div>
+          <div class="ssl-home-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <img class="ssl-home-hero-art" src="assets/img/logo-ssl.svg" alt="" loading="lazy">
+        </section>
+        <article class="card" aria-labelledby="ssl-inventory-state">
+          <div class="card-head">
+            <div><h2 id="ssl-inventory-state">Inventario pendiente de configurar</h2>
+              <p>Este módulo todavía no tiene un catálogo de insumos ni existencias conectados. Por ahora no muestra cantidades ni permite registrar movimientos.</p></div>
+          </div>
+        </article>
+      </div>
+    `);
   }
 
   function renderFinance() {
@@ -2280,12 +2265,6 @@
       });
     }
     bindTableSearch('treatmentSearch', 'treatmentTable');
-    bindTableSearch('inventorySearch', 'inventoryTable');
-    document.getElementById('inventoryFilter')?.addEventListener('change', (event) => {
-      document.querySelectorAll('#inventoryTable [data-search-row]').forEach((row) => {
-        row.hidden = Boolean(event.target.value) && row.dataset.tone !== event.target.value;
-      });
-    });
     document.getElementById('agendaSearch')?.addEventListener('input', (event) => {
       const q = event.target.value.toLowerCase();
       document.querySelectorAll('[data-agenda-view] .dc-event, [data-agenda-view] .appointment, [data-agenda-view] .dc-month-chip').forEach((item) => {
