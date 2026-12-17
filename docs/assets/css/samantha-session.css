@@ -295,5 +295,5 @@ body.samantha-app-page .dc-header-tools :is(button.dc-search,button.dc-notificat
  96%,100%{background-position:0% 0}
 }
 
-/* El botón de cerrar del Asistente Listo se inserta fuera de la barra. */
-#sslAssistant button.ssl-as-close:not(:disabled){cursor:pointer!important}
+/* Distingue acciones disponibles de campos de texto o acciones deshabilitadas. */
+#sslAssistant button:not(:disabled):not([aria-disabled="true"]){cursor:pointer!important}
