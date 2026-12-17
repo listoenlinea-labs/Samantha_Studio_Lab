@@ -515,6 +515,7 @@
    if(!await window.SSLDialogs.ask({title:'¿Guardar modelo STL?',description:'El modelo se añadirá al expediente de este paciente.',action:'Guardar modelo',kind:'info'}))return;
    if(!stillCurrent())return;
    await uploadFile(files[0],'Modelo STL 3D','RADIOGRAFIA');
+   if(!stillCurrent())return;
    finishProgress('Modelo STL guardado en el expediente.');
    message('Modelo STL guardado correctamente.');
    await refresh();
@@ -535,8 +536,9 @@
    if(!stillCurrent())throw Error('Cambió el expediente o estudio; se detuvo el guardado de cortes.');
    const desc='CBCT:'+uid;
    const src=unit[i];
-   await uploadFile(src,desc,'RADIOGRAFIA',()=>{const e=$('sslCbctSelected');if(e)e.textContent='Guardado '+(i+1)+' de '+max;});
+   await uploadFile(src,desc,'RADIOGRAFIA',()=>{if(!stillCurrent())return;const e=$('sslCbctSelected');if(e)e.textContent='Guardado '+(i+1)+' de '+max;});
   }
+  if(!stillCurrent())return;
   message('Serie guardada en el expediente del paciente.');
   await refresh();
  }
@@ -601,20 +603,22 @@
    if(['PANORAMICA','LATERAL_CRANEO'].includes(selectedStudy)&&!(file.type==='application/pdf'||/\.pdf$/i.test(file.name)))
     return message('Las panorámicas y laterales de cráneo deben subirse en formato PDF.',true);
    if(button.disabled)return;
+   const token=modeToken;
    button.disabled=true;button.textContent='Guardando archivo…';
    try{
     const note=$('sslMediaDescription').value.trim();
     const description=selectedStudy?[studyTypes[selectedStudy],note].filter(Boolean).join(' · '):note;
     await uploadFile(file,description,uploadCategory(file),undefined,selectedStudy);
+    if(token!==modeToken)return;
     if(current.mode==='radiographs')current.radioPage=1;
     fileForm.reset();syncStudyType();message('Archivo guardado en el expediente.');
     try{await refresh()}catch(_){message('El archivo se guardó, pero no se pudo actualizar el listado. Recarga para consultarlo.',true)}
-   }catch(err){message('No se confirmó el guardado: '+err.message,true)}
+   }catch(err){if(token===modeToken)message('No se confirmó el guardado: '+err.message,true)}
    finally{button.disabled=false;button.textContent='Guardar en expediente'}
   });
   $('sslMediaList').addEventListener('click',async e=>{
    const view=e.target.closest('[data-media-view]'),down=e.target.closest('[data-media-download]'),del=e.target.closest('[data-media-delete]'),series=e.target.closest('[data-media-series]');
-   const button=view||down||del||series;if(!button||button.disabled)return;button.disabled=true;
+   const clickToken=modeToken,button=view||down||del||series;if(!button||button.disabled)return;button.disabled=true;
    try{
     if(series)await viewSavedSeries(series.dataset.mediaSeries);
     else if(view)await viewFile(Number(view.dataset.mediaView));
@@ -624,9 +628,10 @@
      if(!await window.SSLDialogs.ask({title:'¿Eliminar archivo?',description:'Se eliminará definitivamente este archivo del expediente. No se puede deshacer.',action:'Eliminar archivo',kind:'danger'}))return;
      if(token!==modeToken||!del.isConnected||del.dataset.mediaDelete!==id)return;
      await jsonRequest(url,{method:'DELETE'});
+     if(token!==modeToken)return;
      message('Archivo eliminado.');await refresh();
     }
-   }catch(err){message(err.message,true)}finally{button.disabled=false}
+   }catch(err){if(clickToken===modeToken)message(err.message,true)}finally{button.disabled=false}
   });
   if(category()==='PDF')return;
   $('sslCbctFiles').addEventListener('change',e=>setSelection(e.target.files));
@@ -640,10 +645,11 @@
   });
   $('sslCbctPersist').addEventListener('click',async ()=>{
    if(processing||!selection.length)return;
+   const token=modeToken;
    setBusy(true,'Validando estudio para guardar');
    try{await persistSeries()}
-   catch(err){finishProgress('No se pudo guardar el estudio.');message(err.message,true)}
-   finally{setBusy(false)}
+   catch(err){if(token===modeToken){finishProgress('No se pudo guardar el estudio.');message(err.message,true)}}
+   finally{if(token===modeToken)setBusy(false)}
   });
  }
  async function render(config){
