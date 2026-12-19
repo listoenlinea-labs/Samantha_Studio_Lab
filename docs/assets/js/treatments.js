@@ -45,6 +45,7 @@
   function setConnection(tone, title, detail) {
     const connection = document.getElementById('treatmentConnection');
     if (!connection) return;
+    connection.hidden = tone === 'success';
     connection.className = `callout treatment-connection ${tone}`;
     connection.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span>`;
   }
@@ -105,14 +106,15 @@
         cash(t.costoMateriales), cash(c.office ?? (t.ordenHoja != null && c.time == null ? 0 : null)), cash(c.cost), pct(c.margin), cash(c.suggested),
         cash(c.current), cash(c.gain ?? (t.ordenHoja != null && c.cost === 0 ? 0 : null)), pct(c.current ? (c.gain/c.current)*100 : null), c.state[0]];
       const id = Number(t.idTratamiento);
-      return `<tr>${vals.map((v,k) => `<td>${k === 12 ? chip(c) : escapeHtml(v)}</td>`).join('')}<td><button class="button soft" type="button" data-edit-treatment="${id}">Editar</button></td></tr>
-        <tr class="treatment-mobile-row"><td colspan="14">
+      if (!small.matches) return `<tr>${vals.map((v,k) => `<td>${k === 12 ? chip(c) : escapeHtml(v)}</td>`).join('')}<td><button class="button soft" type="button" data-edit-treatment="${id}">Editar</button></td></tr>`;
+      return `<tr class="treatment-mobile-row"><td colspan="14">
           <details class="treatment-mobile-detail">
             <summary><span class="treatment-mobile-name"><strong>${escapeHtml(t.nombre)}</strong><small>${escapeHtml(t.categoria)}</small></span><span class="treatment-mobile-price">${cash(c.current)}${chip(c)}</span></summary>
             <dl>${fields.map((f,k) => k === 1 || k === 2 || k === 12 ? '' : `<div><dt>${f}</dt><dd>${escapeHtml(vals[k])}</dd></div>`).join('')}</dl>
             <button class="button soft" type="button" data-edit-treatment="${id}">Editar</button>
           </details></td></tr>`;
     };
+    table.closest('table').tHead.hidden = small.matches;
     table.innerHTML = matches.length ? matches.slice(start, start+size).map(display).join('') :
       '<tr class="treatment-empty-row"><td colspan="14" class="treatment-empty">No hay tratamientos que coincidan.</td></tr>';
     pager.hidden = pages <= 1;
@@ -135,6 +137,7 @@
     const select = document.createElement('select');
     select.id = 'treatmentCategory';
     select.className = 'select';
+    select.append(new Option('Todas las categorías',''));
     select.setAttribute('aria-label','Categoría');
     search.after(select);
     card.querySelector('#treatmentStatusFilter')?.setAttribute('aria-label','Disponibilidad en el catálogo');
@@ -143,17 +146,21 @@
     pager.className = 'treatment-pager';
     pager.setAttribute('aria-label','Páginas de tratamientos');
     pager.hidden = true;
-    pager.innerHTML = '<button type="button" class="button soft" data-treatment-page="-1">Anterior</button><span data-page-label aria-live="polite"></span><button type="button" class="button soft" data-treatment-page="1">Siguiente</button>';
+    pager.innerHTML = '<button type="button" class="button soft" data-treatment-page="-1"><span aria-hidden="true">‹</span> Anterior</button><span class="treatment-page-index" data-page-label aria-live="polite"></span><button type="button" class="button soft" data-treatment-page="1">Siguiente <span aria-hidden="true">›</span></button>';
     wrap.after(pager);
     const calc = document.getElementById('calculator');
     if(calc) {
       calc.before(card);
       const disclosure = document.createElement('details');
       disclosure.className = 'treatment-calculator';
-      disclosure.innerHTML = '<summary>Calculador de precio</summary>';
+      disclosure.innerHTML = '<summary><span class="treatment-calc-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2"/></svg></span><span><strong>Calculador de precio</strong><small>Costos, margen y precio sugerido</small></span></summary>';
       calc.before(disclosure);
       disclosure.append(calc);
-      document.querySelector('[data-scroll="calculator"]')?.addEventListener('click', () => {disclosure.open=true;}, {capture:true,signal:controller.signal});
+      document.getElementById('treatmentCalculatorShortcut')?.addEventListener('click', () => {
+        disclosure.open = true;
+        disclosure.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+        disclosure.querySelector('summary').focus({preventScroll:true});
+      }, {signal:controller.signal});
     }
   }
 
@@ -240,7 +247,7 @@
 
   async function loadTreatments() {
     const active = controller;
-    setConnection('', 'Conectando con MySQL…', 'Consultando catalogo_tratamientos.');
+    setConnection('', 'Cargando tratamientos…', '');
 
     try {
       const data = await api('/tratamientos?incluirInactivos=true');
@@ -249,7 +256,7 @@
       fillCategories();
       renderRows();
       fillCalculator();
-      setConnection('success', 'Catálogo sincronizado.', `${treatments.length} registros obtenidos desde la base de datos.`);
+      setConnection('success', '', '');
     } catch (error) {
       if (active.signal.aborted) return;
       treatments = [];

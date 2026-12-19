@@ -26,3 +26,15 @@ test('la consulta conserva los campos reales del catálogo', () => {
         assert.match(routeSource, new RegExp(field));
     }
 });
+
+test('Tratamientos comparte los mismos estilos al entrar directo o desde el menú', () => {
+    const shell = fs.readFileSync(path.join(root, 'docs/assets/js/clinic-app.js'), 'utf8');
+    const direct = fs.readFileSync(path.join(root, 'docs/tratamientos.html'), 'utf8');
+    const start = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
+    const route = shell.match(/tratamientos:\s*\['([^']+\.css\?[^']+)',\s*'([^']+\.js\?[^']+)'\]/);
+    assert.ok(route, 'la ruta debe cargar estilos y script');
+    assert.ok(direct.includes(route[1]));
+    assert.ok(direct.includes(route[2]));
+    assert.equal(start.match(/assets\/js\/clinic-app\.js\?[^"]+/)?.[0],
+      direct.match(/assets\/js\/clinic-app\.js\?[^"]+/)?.[0]);
+});
