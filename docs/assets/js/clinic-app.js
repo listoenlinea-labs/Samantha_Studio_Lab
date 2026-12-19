@@ -1085,18 +1085,26 @@
 
   function renderTreatments() {
     shell(
-      hero('<span id="treatmentHeroCount">Catálogo conectado</span>', 'Catálogo clínico y precio en el mismo lugar.', 'Los tratamientos se consultan directamente desde catalogo_tratamientos; tiempo, costos, precio y estado reflejan la base de datos.', `${button('＋ Nuevo tratamiento', 'primary', 'id="newTreatmentButton"')}${button('Ver calculador', 'secondary', 'data-scroll="calculator"')}`) +
-      `<div class="callout treatment-connection" id="treatmentConnection" role="status"><strong>Conectando con MySQL…</strong><span> Consultando el catálogo de tratamientos.</span></div>
-      <section class="grid layout" id="calculator"><article class="card"><div class="card-head"><div><h2>Calculador de precio</h2><p>Usa los valores reales guardados para cada tratamiento.</p></div>${status('Fórmula activa', 'success')}</div><div class="form-grid">
-        <div class="field"><label>Tratamiento</label><select class="select" id="calcTreatment"><option value="">Cargando catálogo…</option></select></div>
-        <div class="field"><label>Tiempo de sillón (horas)</label><input class="input" id="calcHours" type="number" min="0" step="0.25" value="1"></div>
-        <div class="field"><label>Costo por hora de consultorio</label><input class="input" id="calcHourly" type="number" min="0" step="10" value="450"></div>
-        <div class="field"><label>Margen deseado</label><input class="input" id="calcMargin" type="number" min="1" max="90" value="30"></div>
-        <div class="field"><label>Costo de materiales</label><input class="input" id="calcMaterials" type="number" min="0" step=".01" value="0"></div>
-        <div class="field"><label>Otros consumibles</label><input class="input" id="calcPlaque" type="number" min="0" step=".01" value="0"></div>
-      </div><div class="grid three" style="margin-top:16px"><div class="callout"><strong id="calcCost">$0</strong><br>Costo total</div><div class="callout"><strong id="calcSuggested">$0</strong><br>Precio mínimo sugerido</div><div class="callout"><strong id="currentTreatmentPrice">$0</strong><br>Precio de venta actual</div></div></article>
-      <aside class="card"><div class="card-head"><div><h2>Regla de cálculo</h2><p>Evita precios por debajo del costo.</p></div></div><div class="list"><div class="list-item"><span class="list-icon">1</span><span class="list-copy"><strong>Costo de consultorio</strong><span>Horas × costo por hora</span></span></div><div class="list-item"><span class="list-icon">2</span><span class="list-copy"><strong>Costo de materiales</strong><span>Costo unitario × cantidad usada</span></span></div><div class="list-item"><span class="list-icon">3</span><span class="list-copy"><strong>Precio sugerido</strong><span>Costo total ÷ (1 − margen)</span></span></div></div><div class="callout warning" style="margin-top:14px"><strong>Dato pendiente:</strong> los tiempos y consumos faltantes del Excel permanecen como “Por definir”; no se inventan valores clínicos.</div></aside></section>
-      <article class="card" style="margin-top:16px"><div class="card-head"><div><h2>Catálogo completo</h2><p>Información vigente de la tabla catalogo_tratamientos.</p></div><span id="treatmentCount">0 registros</span></div><div class="toolbar"><input class="input search" id="treatmentSearch" placeholder="Buscar tratamiento o categoría"><select class="select" id="treatmentStatusFilter" style="width:auto"><option value="">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></div><div class="table-wrap" style="max-height:620px"><table><thead><tr><th>Tratamiento</th><th>Tiempo</th><th>Sesiones</th><th>Costo calculado</th><th>Precio de venta</th><th>Estado</th><th></th></tr></thead><tbody id="treatmentTable"><tr><td colspan="7" class="treatment-empty">Cargando tratamientos reales…</td></tr></tbody></table></div></article>`
+      hero('<span id="treatmentHeroCount">Catálogo clínico</span>', 'Tratamientos y precios', 'Consulta, organiza y calcula los precios de tus tratamientos.', `${button('＋ Nuevo tratamiento', 'primary', 'id="newTreatmentButton"')}${button('Ver calculador', 'secondary', 'id="treatmentCalculatorShortcut"')}`) +
+      `<div class="callout treatment-connection" id="treatmentConnection" role="status"><strong>Cargando tratamientos…</strong></div>
+      <section class="treatment-calculator-panel" id="calculator" aria-label="Calculador de precio">
+        <div class="treatment-calc-lead"><p>Haz una estimación sin modificar los precios del catálogo.</p></div>
+        <div class="treatment-calc-fields">
+          <label class="treatment-calc-wide"><span>Tratamiento</span><select class="select" id="calcTreatment"><option value="">Cargando catálogo…</option></select></label>
+          <label><span>Tiempo de sillón (hrs)</span><input class="input" id="calcHours" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
+          <label><span>Tarifa por hora ($)</span><input class="input" id="calcHourly" type="number" inputmode="decimal" min="0" step="any" value="450"></label>
+          <label><span>Materiales ($)</span><input class="input" id="calcMaterials" type="number" inputmode="decimal" min="0" step=".01" value="0"></label>
+          <label><span>Otros insumos ($)</span><input class="input" id="calcPlaque" type="number" inputmode="decimal" min="0" step=".01" value="0"></label>
+          <label><span>Margen deseado (%)</span><input class="input" id="calcMargin" type="number" inputmode="decimal" min="1" max="90" value="30"></label>
+        </div>
+        <dl class="treatment-calc-results" aria-live="polite">
+          <div><dt>Costo total</dt><dd id="calcCost">—</dd></div>
+          <div><dt>Precio actual</dt><dd id="currentTreatmentPrice">—</dd></div>
+          <div class="treatment-calc-highlight"><dt>Precio mínimo sugerido</dt><dd id="calcSuggested">—</dd></div>
+        </dl>
+        <small class="treatment-calc-note">El precio mínimo se calcula dividiendo el costo total entre 1 menos el margen.</small>
+      </section>
+      <article class="card" style="margin-top:16px"><div class="card-head"><div><h2>Catálogo completo</h2><p>Información vigente de la tabla catalogo_tratamientos.</p></div><span id="treatmentCount">0 registros</span></div><div class="toolbar treatment-filters"><input class="input search" id="treatmentSearch" placeholder="Buscar tratamiento o categoría"><select class="select" id="treatmentStatusFilter"><option value="">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></div><div class="table-wrap" style="max-height:620px"><table><thead><tr><th>Tratamiento</th><th>Tiempo</th><th>Sesiones</th><th>Costo calculado</th><th>Precio de venta</th><th>Estado</th><th></th></tr></thead><tbody id="treatmentTable"><tr><td colspan="7" class="treatment-empty">Cargando tratamientos reales…</td></tr></tbody></table></div></article>`
     );
   }
 
@@ -2938,7 +2946,7 @@
     agenda: ['assets/css/samantha-appointment-flow.css?v=20261217-pastel-tipos', 'assets/js/samantha-appointment-flow.js?v=20261217-pastel-tipos'],
     finanzas: ['assets/css/samantha-finanzas.css?v=20261204-finance','assets/js/samantha-finanzas.js?v=20261217-view-lifecycle'],
     pacientes: ['assets/css/patient-experience.css?v=20260925-attendance-select','assets/js/patient-experience.js?v=20261217-compact-shell'],
-    tratamientos: [null,'assets/js/treatments.js?v=20261217-compact-shell'],
+    tratamientos: ['assets/css/samantha-treatment-sheet.css?v=20261218-polish','assets/js/treatments.js?v=20261218-polish'],
     recetas: ['assets/css/samantha-recipes.css?v=20261207-signature','assets/js/patient-prescriptions.js?v=20261217-compact-shell'],
     reportes: ['assets/css/samantha-reportes.css?v=20261204-reports-desktop-kpis','assets/js/samantha-reportes.js?v=20261217-view-lifecycle'],
     recordatorios: ['assets/css/samantha-reminders.css?v=20261217-interruptores','assets/js/recordatorios.js?v=20261217-redesign']

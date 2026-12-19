@@ -44,3 +44,70 @@ body[data-page="tratamientos"] .treatment-sheet { min-width:0; margin-block:16px
   .treatment-mobile-detail dd { margin:0; font-weight:700; }
   .treatment-mobile-detail > button { margin:0 10px 10px; }
 }
+
+/* La hoja se carga también al entrar desde la navegación asíncrona. */
+body[data-page="tratamientos"] #treatmentConnection[hidden] { display:none!important; }
+body[data-page="tratamientos"] .treatment-sheet .treatment-filters {
+  display:grid; gap:10px 12px; grid-template-columns:minmax(0,1fr) minmax(190px,.48fr) minmax(110px,.30fr);
+  align-items:center; margin-bottom:14px;
+}
+body[data-page="tratamientos"] .treatment-sheet .treatment-filters > :is(input,select) {
+  width:100%!important; max-width:100%!important; min-width:0!important; min-height:44px;
+  margin:0; box-sizing:border-box; color:#45354f; border:1px solid #e5d9ec; border-radius:12px;
+}
+body[data-page="tratamientos"] .treatment-sheet .treatment-filters > select {
+  appearance:none; padding-inline:10px 26px; font-size:clamp(.75rem,3.2vw,.9rem);
+  background:#fdfafe url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' stroke='%23745a86' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+}
+body[data-page="tratamientos"] #treatmentCount { color:#665575; font-size:.8rem; white-space:nowrap; }
+body[data-page="tratamientos"] .treatment-pager {
+  display:grid; width:max-content; max-width:100%; margin:13px auto 0; padding:0;
+  grid-template-columns:auto auto auto; column-gap:clamp(9px,3vw,20px); align-items:center;
+}
+body[data-page="tratamientos"] .treatment-pager[hidden] { display:none; }
+body[data-page="tratamientos"] .treatment-pager > button {
+  display:inline-flex; justify-content:center; align-items:center; gap:.45em;
+  min-height:44px; min-width:0; padding:7px clamp(8px,2vw,14px); margin:0;
+  white-space:nowrap; border-radius:11px; border:1px solid #eadff2; box-shadow:none;
+  background:#f7f1fa; color:#50365f; font-size:.78rem;
+}
+body[data-page="tratamientos"] .treatment-pager > button:hover:not(:disabled) { background:#efe3f6; border-color:#d9c4e6; }
+.treatment-pager > button span { font-size:1.25em; line-height:1; }
+.treatment-page-index { color:#5c4a6a; font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums; }
+body[data-page="tratamientos"] .treatment-calculator {
+  min-width:0; scroll-margin-top:124px; background:#fff;
+  border-radius:17px; border:1px solid #eadff0; overflow:hidden;
+}
+body[data-page="tratamientos"] .treatment-calculator > summary {
+  display:grid; grid-template-columns:39px minmax(0,1fr) 13px; align-items:center; gap:12px;
+  text-align:left; list-style:none; min-height:63px; padding:10px 14px; border-radius:0;
+  background:linear-gradient(110deg,#f6eff9,#fffaf8);
+}
+.treatment-calculator > summary::-webkit-details-marker { display:none; }
+.treatment-calculator > summary::after {
+  content:""; width:8px; height:8px; border:solid #745882; border-width:0 2px 2px 0;
+  transform:rotate(45deg); justify-self:center; margin-top:-3px;
+}
+.treatment-calculator[open] > summary::after { transform:rotate(225deg); margin-top:3px; }
+.treatment-calculator > summary strong,.treatment-calculator > summary small { display:block; }
+.treatment-calculator > summary strong { color:#45334f; font-size:.98rem; }
+.treatment-calculator > summary small { margin-top:3px; color:#6f5b78; font-weight:500; font-size:.77rem; }
+.treatment-calc-icon { width:39px; height:39px; display:grid; place-items:center; border-radius:11px; background:#efe2f6; color:#72508a; }
+body[data-page="tratamientos"] .treatment-calculator #calculator { margin:0; padding:13px 16px 16px; }
+.treatment-calc-lead p { margin:0 0 13px; font-size:.82rem; color:#6f5b78; }
+.treatment-calc-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 12px; }
+.treatment-calc-fields label { min-width:0; display:grid; gap:5px; }
+.treatment-calc-fields label span { font-size:.79rem; color:#574367; font-weight:650; }
+.treatment-calc-fields :is(input,select) { width:100%!important; max-width:100%; min-width:0!important; min-height:43px; margin:0; border:1px solid #e6daed; border-radius:11px; background-color:#fdfbfe; }
+.treatment-calc-results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:15px 0 9px; }
+.treatment-calc-results > div { min-width:0; padding:10px; border:1px solid #ede4f1; border-radius:12px; background:#fbf8fd; }
+.treatment-calc-results dt { margin:0; font-size:.74rem; color:#675372; }
+.treatment-calc-results dd { margin:4px 0 0; font-size:clamp(.94rem,4.25vw,1.25rem); font-weight:750; color:#493557; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.treatment-calc-results .treatment-calc-highlight { background:#efe4f7; border-color:#e2cfef; }
+.treatment-calc-note { display:block; color:#6f5b78; font-size:.72rem; line-height:1.4; }
+@media(max-width:860px) {
+ body[data-page="tratamientos"] .treatment-sheet .treatment-filters { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:8px 10px; }
+ .treatment-calc-fields,.treatment-calc-results { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .treatment-calc-wide,.treatment-calc-results .treatment-calc-highlight { grid-column:1/-1; }
+ .treatment-sheet .treatment-mobile-detail summary { min-height:56px; }
+}
