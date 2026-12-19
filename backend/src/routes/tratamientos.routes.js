@@ -57,6 +57,21 @@ function normalizarTratamiento(body, parcial = false) {
         }
     }
 
+    for (const [campo, maximo, etiqueta] of [
+        ['costoMateriales', 99999999.99, 'El costo de materiales'],
+        ['tarifaConsultorio', 999999.99999999, 'La tarifa por hora'],
+        ['margenDeseado', 99.99, 'El margen deseado']
+    ]) {
+        if (!Object.hasOwn(body, campo)) continue;
+        const valor = decimalNoNegativo(body[campo], null);
+        if (Number.isNaN(valor) || valor > maximo) errores.push(`${etiqueta} no es válido.`);
+        tratamiento[campo] = valor;
+    }
+    if (Object.hasOwn(body, 'precioCapturado')) {
+        if (typeof body.precioCapturado !== 'boolean') errores.push('El indicador de precio no es válido.');
+        tratamiento.precioCapturado = body.precioCapturado ? 1 : 0;
+    }
+
     if (!parcial || Object.hasOwn(body, 'activo')) {
         tratamiento.activo = body.activo === false || body.activo === 0 || body.activo === '0' ? 0 : 1;
     }
@@ -73,6 +88,11 @@ const columnas = `
     sesiones_sugeridas AS sesionesSugeridas,
     costo_calculado AS costoCalculado,
     precio_venta AS precioVenta,
+    orden_hoja AS ordenHoja,
+    costo_materiales AS costoMateriales,
+    tarifa_consultorio AS tarifaConsultorio,
+    margen_deseado AS margenDeseado,
+    precio_capturado AS precioCapturado,
     activo,
     created_at AS creadoAt
 `;
@@ -93,7 +113,7 @@ router.get('/', async (req, res, next) => {
 
         const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
         const [items] = await pool.query(
-            `SELECT ${columnas} FROM catalogo_tratamientos ${where} ORDER BY activo DESC, categoria, nombre`,
+            `SELECT ${columnas} FROM catalogo_tratamientos ${where} ORDER BY orden_hoja IS NULL, orden_hoja, activo DESC, categoria, nombre, id_tratamiento`,
             parametros
         );
 
@@ -105,6 +125,10 @@ router.get('/', async (req, res, next) => {
                 sesionesSugeridas: Number(item.sesionesSugeridas),
                 costoCalculado: Number(item.costoCalculado),
                 precioVenta: Number(item.precioVenta),
+                costoMateriales: item.costoMateriales == null ? null : Number(item.costoMateriales),
+                tarifaConsultorio: item.tarifaConsultorio == null ? null : Number(item.tarifaConsultorio),
+                margenDeseado: item.margenDeseado == null ? null : Number(item.margenDeseado),
+                precioCapturado: item.precioCapturado == null ? null : Boolean(item.precioCapturado),
                 activo: Boolean(item.activo)
             })),
             total: items.length
@@ -121,10 +145,13 @@ router.post('/', async (req, res, next) => {
 
         const [resultado] = await pool.query(
             `INSERT INTO catalogo_tratamientos
-                (nombre, categoria, descripcion, duracion_minutos, sesiones_sugeridas, costo_calculado, precio_venta, activo)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                (nombre, categoria, descripcion, duracion_minutos, sesiones_sugeridas, costo_calculado, precio_venta, activo,
+                 costo_materiales, tarifa_consultorio, margen_deseado, precio_capturado)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [tratamiento.nombre, tratamiento.categoria, tratamiento.descripcion, tratamiento.duracionMinutos,
-                tratamiento.sesionesSugeridas, tratamiento.costoCalculado, tratamiento.precioVenta, tratamiento.activo]
+                tratamiento.sesionesSugeridas, tratamiento.costoCalculado, tratamiento.precioVenta, tratamiento.activo,
+                tratamiento.costoMateriales ?? null, tratamiento.tarifaConsultorio ?? null,
+                tratamiento.margenDeseado ?? null, tratamiento.precioCapturado ?? null]
         );
 
         res.status(201).json({ ok: true, idTratamiento: Number(resultado.insertId) });
@@ -151,7 +178,11 @@ router.patch('/:id', async (req, res, next) => {
             sesionesSugeridas: 'sesiones_sugeridas',
             costoCalculado: 'costo_calculado',
             precioVenta: 'precio_venta',
-            activo: 'activo'
+            activo: 'activo',
+            costoMateriales: 'costo_materiales',
+            tarifaConsultorio: 'tarifa_consultorio',
+            margenDeseado: 'margen_deseado',
+            precioCapturado: 'precio_capturado'
         };
         const entradas = Object.entries(tratamiento);
         if (!entradas.length) return res.status(400).json({ ok: false, mensaje: 'No se recibieron cambios.' });

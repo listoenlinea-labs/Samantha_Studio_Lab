@@ -250,6 +250,16 @@ async function asegurarEsquema(pool) {
  INDEX idx_fin_date (movement_date, voided_at),
  CHECK (amount > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    // Campos de la hoja de precios; NULL conserva los catálogos anteriores.
+    for (const [column, definition] of Object.entries({
+        orden_hoja: 'SMALLINT UNSIGNED NULL',
+        costo_materiales: 'DECIMAL(10,2) NULL',
+        tarifa_consultorio: 'DECIMAL(14,8) NULL',
+        margen_deseado: 'DECIMAL(7,4) NULL',
+        precio_capturado: 'TINYINT UNSIGNED NULL'
+    })) {
+        await asegurarColumna(pool, 'catalogo_tratamientos', column, definition);
+    }
     await asegurarColumna(pool, 'citas', 'silla', "ENUM('A','B','C') NULL DEFAULT NULL");
     // Recuperar exclusivamente el formato estructurado que ya escribía el formulario anterior.
     // No inferir silla a partir del doctor, motivo ni otras notas.

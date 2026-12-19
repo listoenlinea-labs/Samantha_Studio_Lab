@@ -33,6 +33,15 @@ async function iniciarServidor() {
         // Esta consulta confirma una conexión REAL con Hostinger/MySQL.
         await pool.query('SELECT 1 AS conexion_ok');
         await asegurarEsquema(pool);
+        if (process.env.SSL_TREATMENT_SHEET_IMPORT) {
+            try {
+                const { importTreatmentSheet } = require('./config/treatment-sheet-import');
+                const result = await importTreatmentSheet(pool, process.env.SSL_TREATMENT_SHEET_IMPORT, process.env.DB_NAME);
+                console.info('Samantha catalog import:', JSON.stringify(result));
+            } catch (error) {
+                console.error('Samantha catalog import failed:', error.code || error.name);
+            }
+        }
         // Requiere REMINDERS_ENABLED=true, producción, proveedores y consentimiento.
         require('./services/reminders').start();
 
