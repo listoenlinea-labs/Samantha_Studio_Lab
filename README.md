@@ -1,11 +1,15 @@
 # Samantha Studio Lab
 
-Plataforma integral para la gestiÛn y experiencia digital de Samantha Studio Lab.
+Plataforma integral para la gesti√≥n y experiencia digital de Samantha Studio Lab.
 
 ## Proyecto
 
-Desarrollado por Listo en LÌnea.
+Desarrollado por Listo en L√≠nea.
 
 ## Estado
 
 ?? En desarrollo
+
+## Recordatorios programados
+
+Para mover el temporizador de recordatorios a una tarea programada, consulta la [gu√≠a de cron para Hostinger](docs/RECORDATORIOS_CRON.md).
