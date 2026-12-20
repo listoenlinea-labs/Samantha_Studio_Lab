@@ -6,6 +6,7 @@
 const nodemailer=require('nodemailer');
 const pool=require('../config/database');
 const emailTemplate=require('./reminder-email-template');
+const {schedulerMode}=require('./reminder-mode');
 const TIME_ZONE='America/Mexico_City';
 const WINDOW_MS=15*60*1000;
 const flag=v=>v===true||v===1||v==='1'||v==='true';
@@ -131,6 +132,9 @@ async function runOnce(now=new Date()){
  }finally{running=false}
 }
 function start(){
+ const mode=schedulerMode();
+ if(mode==='cron'){console.log('[recordatorios] Programación a cargo del cron.');return}
+ if(mode!=='interval'){console.error('[recordatorios] REMINDERS_MODE inválido; temporizador desactivado.');return}
  if(!providers().enabled){console.log('[recordatorios] Deshabilitados hasta configurar REMINDERS_ENABLED=true en producción.');return}
  const tick=()=>runOnce().catch(e=>console.error('[recordatorios] Error de consulta:',e.code||e.message));
  tick();const t=setInterval(tick,5*60000);t.unref?.();
